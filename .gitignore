@@ -1,0 +1,8 @@
+*.env
+.env
+!.env.example
+terraform.tfvars
+*.tfstate*
+.terraform/
+*.pem
+*.key

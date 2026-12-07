@@ -1,0 +1,32 @@
+# STUVVION · Servidor 3 (Gateway) · us-west-2 · t4g.micro (2 vCPU, 1 GB + 2 GB swap) → /opt/stuvvion/docker-compose.yml
+# Public entry point: TLS (Let's Encrypt), routing by host to node 1 / node 2 with failover, static front-ends, Uptime Kuma (SSM-only access).
+name: stuvvion-gateway
+
+services:
+  gateway:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./config/nginx.conf:/etc/nginx/nginx.conf:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - ./config/origin-certs:/etc/nginx/origin-certs:ro
+      - /opt/stuvvion/static:/usr/share/nginx/static:ro
+      - /opt/stuvvion/acme:/var/www/acme:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+    deploy: { resources: { limits: { cpus: "0.50", memory: 96M } } }
+
+  uptime-kuma:
+    image: louislam/uptime-kuma:1
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    ports: ["127.0.0.1:3001:3001"]       # reachable only through SSM port forwarding
+    volumes: ["/opt/stuvvion/data/uptime-kuma:/app/data"]
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+    deploy: { resources: { limits: { cpus: "0.50", memory: 320M } } }

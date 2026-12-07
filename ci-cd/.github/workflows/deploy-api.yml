@@ -1,0 +1,40 @@
+# Reusable template: copy to the repo of each backend (management / stuvcommerce / stuvgraph-cms) and set the matrix values.
+# Build ARM64 image → push to ECR → run the deploy script on the right node through SSM (no SSH).
+name: deploy
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  id-token: write
+  contents: read
+env:
+  AWS_REGION: us-east-1
+  APP: management-api                 # management-api | stuvcommerce-api | stuvgraph-cms
+  NODE_REGION: us-east-1              # region of the target node (node1: us-east-1, node2: us-east-2)
+  NODE_ID: ${{ vars.NODE_INSTANCE_ID }}   # repo variable: terraform output nodeX_instance_id
+  DEPLOY_CMD: "/opt/stuvvion/scripts/deploy.sh"  # node 2 needs: "<cmd> commerce" or "<cmd> cms" before the tag
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Build and push (native ARM64, immutable tag)
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          IMAGE="${{ steps.ecr.outputs.registry }}/stuvvion/${APP}:${TAG}"
+          docker build --platform linux/arm64 -t "$IMAGE" .
+          docker push "$IMAGE"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+      - name: Deploy through SSM
+        run: |
+          CMD_ID=$(aws ssm send-command --region "$NODE_REGION" --instance-ids "$NODE_ID" \
+            --document-name AWS-RunShellScript --comment "deploy ${APP} ${TAG}" \
+            --parameters "commands=[\"sudo -u ubuntu ${DEPLOY_CMD} ${TAG}\"]" --query Command.CommandId --output text)
+          aws ssm wait command-executed --region "$NODE_REGION" --command-id "$CMD_ID" --instance-id "$NODE_ID"
+          aws ssm get-command-invocation --region "$NODE_REGION" --command-id "$CMD_ID" --instance-id "$NODE_ID" --query StandardOutputContent --output text

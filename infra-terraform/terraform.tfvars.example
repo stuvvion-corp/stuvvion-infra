@@ -1,0 +1,11 @@
+# Copy to terraform.tfvars (git-ignored). No secrets belong here.
+budget_alert_email = "ops@your-domain.com"
+github_repositories = [
+  "your-org/stuvvion-infra",
+  "your-org/management",
+  "your-org/stuvcommerce",
+  "your-org/stuvgraph-cms",
+  "your-org/manager-web",
+  "your-org/website",
+]
+backup_bucket_name = "stuvvion-db-backups-CHANGE-ME" # must be globally unique
