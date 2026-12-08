@@ -9,17 +9,17 @@ data "aws_iam_policy_document" "ec2_assume" {
   }
 }
 resource "aws_iam_role" "node" {
-  provider           = aws.use1
+
   name               = "${var.project}-node-role"
   assume_role_policy = data.aws_iam_policy_document.ec2_assume.json
 }
 resource "aws_iam_role_policy_attachment" "ssm" {
-  provider   = aws.use1
+
   role       = aws_iam_role.node.name
   policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
 }
 resource "aws_iam_role_policy_attachment" "ecr_ro" {
-  provider   = aws.use1
+
   role       = aws_iam_role.node.name
   policy_arn = "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly"
 }
@@ -34,20 +34,20 @@ data "aws_iam_policy_document" "s3_backups" {
   }
 }
 resource "aws_iam_role_policy" "s3_backups" {
-  provider = aws.use1
+
   name     = "backups-bucket"
   role     = aws_iam_role.node.id
   policy   = data.aws_iam_policy_document.s3_backups.json
 }
 resource "aws_iam_instance_profile" "node" {
-  provider = aws.use1
+
   name     = "${var.project}-node-profile"
   role     = aws_iam_role.node.name
 }
 
 # ---- GitHub Actions OIDC: CI pushes images to ECR and triggers SSM deploys (no long-lived keys) ----
 resource "aws_iam_openid_connect_provider" "github" {
-  provider        = aws.use1
+
   url             = "https://token.actions.githubusercontent.com"
   client_id_list  = ["sts.amazonaws.com"]
   thumbprint_list = ["6938fd4d98bab03faadb97b34396831e3780aea1"]
@@ -72,7 +72,7 @@ data "aws_iam_policy_document" "gh_assume" {
   }
 }
 resource "aws_iam_role" "github_deploy" {
-  provider           = aws.use1
+
   name               = "${var.project}-github-deploy"
   assume_role_policy = data.aws_iam_policy_document.gh_assume.json
 }
@@ -99,7 +99,7 @@ data "aws_iam_policy_document" "gh_perms" {
   }
 }
 resource "aws_iam_role_policy" "gh" {
-  provider = aws.use1
+
   name     = "deploy"
   role     = aws_iam_role.github_deploy.id
   policy   = data.aws_iam_policy_document.gh_perms.json

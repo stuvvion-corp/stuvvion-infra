@@ -1,0 +1,61 @@
+# STUVVION · Nodo DB · t4g.medium (2 vCPU, 4 GB + 2 GB swap) → /opt/stuvvion/docker-compose.yml
+# Runs: PostgreSQL 17 (databases management, stuvcommerce, stuvgraph) · Uptime Kuma (SSM-only access).
+# PostgreSQL is published ONLY on the private IP of this node; the Security Group allows 5432 only from the APP node.
+# Memory limits: 1280 + 320 = 1600 MB containers; + ~400 MB OS/Docker → ~49 % of 4 GB.
+name: stuvvion-db
+
+x-hardening: &hardening
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  postgres:
+    <<: *hardening
+    image: postgres:17-alpine
+    ports: ["${DB_PRIVATE_IP:?}:5432:5432"]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_SUPERUSER_PASSWORD:?}
+      DB_MIGRATOR_PASSWORD: ${DB_MIGRATOR_PASSWORD:?}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?}
+      DB_READONLY_PASSWORD: ${DB_READONLY_PASSWORD:?}
+      COMMERCE_DB_APP_PASSWORD: ${COMMERCE_DB_APP_PASSWORD:?}
+      COMMERCE_DB_MIGRATOR_PASSWORD: ${COMMERCE_DB_MIGRATOR_PASSWORD:?}
+      CMS_DB_PASSWORD: ${CMS_DB_PASSWORD:?}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=512MB
+      - -c
+      - effective_cache_size=2GB
+      - -c
+      - work_mem=8MB
+      - -c
+      - maintenance_work_mem=128MB
+      - -c
+      - max_connections=100
+      - -c
+      - password_encryption=scram-sha-256
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - log_min_duration_statement=500
+    volumes:
+      - /opt/stuvvion/data/pg:/var/lib/postgresql/data
+      - ./init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+    deploy: { resources: { limits: { cpus: "0.75", memory: 1280M }, reservations: { memory: 512M } } }
+
+  uptime-kuma:
+    <<: *hardening
+    image: louislam/uptime-kuma:1
+    ports: ["127.0.0.1:3001:3001"]   # reachable only through SSM port forwarding
+    volumes: ["/opt/stuvvion/data/uptime-kuma:/app/data"]
+    deploy: { resources: { limits: { cpus: "0.25", memory: 320M } } }

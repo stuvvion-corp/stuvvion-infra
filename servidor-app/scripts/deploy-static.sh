@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Syncs a front-end build from S3 into the gateway. Usage: deploy-static.sh <manager|website> <release-id>   (CI calls it through SSM)
+# Syncs a front-end build from S3 into the APP node. Usage: deploy-static.sh <manager|website> <release-id>  (CI calls it through SSM)
 set -euo pipefail
 SITE="${1:?manager|website}"; REL="${2:?release id}"
 set -a; . /opt/stuvvion/.env; set +a

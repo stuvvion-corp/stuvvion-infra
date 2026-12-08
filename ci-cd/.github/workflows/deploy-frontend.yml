@@ -1,4 +1,4 @@
-# Template for the Manager web (React/Vite) and the public website (Nuxt generate): build → S3 artifacts → SSM sync on the gateway.
+# Template for the Manager web (React/Vite) and the public website (Nuxt generate): build → S3 artifacts → SSM sync on the APP node.
 name: deploy-frontend
 on:
   push:
@@ -7,30 +7,35 @@ permissions:
   id-token: write
   contents: read
 env:
-  SITE: manager                       # manager | website
-  BUILD_DIR: webApp/dist              # website: .output/public
-  GATEWAY_REGION: us-west-2
+  SITE: manager # manager | website
+  BUILD_DIR: webApp/dist # website: .output/public
+  AWS_REGION: us-east-1
 jobs:
   deploy:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: webApp/package-lock.json }
+        with:
+          {
+            node-version: 22,
+            cache: npm,
+            cache-dependency-path: webApp/package-lock.json,
+          }
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
-          aws-region: us-east-1
+          aws-region: ${{ env.AWS_REGION }}
       - name: Build (VITE_STUVVION_API_BASE_URL must be the public API URL)
         working-directory: webApp
         env:
           VITE_STUVVION_API_BASE_URL: ${{ vars.PUBLIC_API_URL }}
         run: npm ci && npm run build
-      - name: Upload and activate
+      - name: Upload and activate on the APP node
         run: |
           REL="${GITHUB_REF_NAME}-${GITHUB_RUN_NUMBER}"
           aws s3 sync "$BUILD_DIR" "s3://${{ vars.BACKUP_BUCKET }}/artifacts/${SITE}/${REL}/" --delete
-          CMD_ID=$(aws ssm send-command --region "$GATEWAY_REGION" --instance-ids "${{ vars.GATEWAY_INSTANCE_ID }}" \
+          CMD_ID=$(aws ssm send-command --region "$AWS_REGION" --instance-ids "${{ vars.APP_INSTANCE_ID }}" \
             --document-name AWS-RunShellScript --parameters "commands=[\"sudo -u ubuntu /opt/stuvvion/scripts/deploy-static.sh ${SITE} ${REL}\"]" \
             --query Command.CommandId --output text)
-          aws ssm wait command-executed --region "$GATEWAY_REGION" --command-id "$CMD_ID" --instance-id "${{ vars.GATEWAY_INSTANCE_ID }}"
+          aws ssm wait command-executed --region "$AWS_REGION" --command-id "$CMD_ID" --instance-id "${{ vars.APP_INSTANCE_ID }}"

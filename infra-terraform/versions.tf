@@ -3,7 +3,7 @@ terraform {
   required_providers {
     aws = { source = "hashicorp/aws", version = "~> 5.60" }
   }
-  # Remote state: create the bucket/table once by hand (see README-infra-terraform.md, step 2) and uncomment.
+  # Remote state: create the bucket/table once by hand (README-infra-terraform.md, step 2) and uncomment.
   # backend "s3" {
   #   bucket         = "stuvvion-tfstate"
   #   key            = "aws_cloud/terraform.tfstate"
@@ -14,17 +14,6 @@ terraform {
 }
 
 provider "aws" {
-  alias  = "use1"
   region = "us-east-1"
-  default_tags { tags = local.tags }
-}
-provider "aws" {
-  alias  = "use2"
-  region = "us-east-2"
-  default_tags { tags = local.tags }
-}
-provider "aws" {
-  alias  = "usw2"
-  region = "us-west-2"
   default_tags { tags = local.tags }
 }

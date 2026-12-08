@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Daily PostgreSQL backup to S3 (SSE-S3). Runs on the node that hosts the database (node 1 and node 2). Install at /opt/stuvvion/scripts/backup-db.sh
-# Reads from /opt/stuvvion/.env: BACKUP_BUCKET (bucket name, no s3://), NODE_NAME (node1|node2), BACKUP_DATABASES (space separated).
+# Daily PostgreSQL backup to S3 (SSE-S3). Runs on the DB node (the only node with PostgreSQL). Install at /opt/stuvvion/scripts/backup-db.sh
+# Reads from /opt/stuvvion/.env: BACKUP_BUCKET (bucket name, no s3://), NODE_NAME (db), BACKUP_DATABASES (space separated, all three).
 # Cron (02:00 UTC): see /etc/cron.d/stuvvion-backup created by comun/install-backup-cron.sh
 set -euo pipefail
 APP_DIR=/opt/stuvvion; BACKUP_DIR="$APP_DIR/backups"; RETENTION_LOCAL_DAYS=3

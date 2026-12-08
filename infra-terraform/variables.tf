@@ -2,58 +2,105 @@ variable "project" {
   type    = string
   default = "stuvvion"
 }
+
 variable "environment" {
   type    = string
   default = "prod"
 }
+
 variable "backup_bucket_name" {
   type        = string
   default     = "stuvvion-db-backups"
   description = "Globally unique S3 bucket for DB backups and bootstrap artifacts."
 }
+
 variable "budget_alert_email" {
   type        = string
-  description = "E-mail that receives the 4 AWS Budgets alerts."
+  description = "E-mail that receives the AWS Budgets alerts."
 }
-variable "credit_budget_usd" {
+
+variable "monthly_budget_usd" {
   type    = number
-  default = 200
+  default = 45
 }
+
 variable "budget_thresholds_usd" {
-  type    = list(number)
-  default = [40, 80, 150, 185]
+  type        = list(number)
+  default     = [35, 40, 45]
+  description = "Absolute USD thresholds for ACTUAL spend alerts (no credits are assumed)."
 }
+
 variable "github_repositories" {
   type        = list(string)
-  description = "GitHub repos (owner/name) allowed to deploy through OIDC: infra, management, stuvcommerce, stuvgraph-cms, manager web, website."
+  description = "GitHub repos (owner/name) allowed to deploy through OIDC."
 }
+
 variable "app_repositories" {
   type        = list(string)
   default     = ["management-api", "stuvcommerce-api", "stuvgraph-cms"]
   description = "ECR repositories (one per deployable image)."
 }
-variable "node1_instance_type" {
-  type    = string
-  default = "t4g.small"
-}
-variable "node2_instance_type" {
-  type    = string
-  default = "t4g.small"
-}
-variable "node3_instance_type" {
-  type    = string
-  default = "t4g.micro"
-}
-variable "admin_cidrs" {
-  type        = list(string)
-  default     = []
-  description = "Optional CIDRs allowed on 443 of origins for debugging. Leave empty: origins only accept the gateway. Port 22 is NEVER opened."
-}
-variable "enable_pg_replica_access" {
+
+# ---- Topology -------------------------------------------------------------
+# false = phase 1: one node runs everything (PostgreSQL and Kuma included, COMPOSE_PROFILES=single-node).
+# true  = phase 2: the DB node is created; the APP node keeps only the apps. See MIGRACION_UN_SERVIDOR_A_DOS_NODOS.md.
+variable "enable_db_node" {
   type        = bool
   default     = false
-  description = "Open 5432 on node 1 to node 2 only (streaming replica of the management DB)."
+  description = "Create the separate DB node (phase 2). Do not set false again once the DB node holds data."
 }
+
+variable "app_instance_type" {
+  type        = string
+  default     = "t4g.large"
+  description = "APP node type. t4g.large (8 GB) in phase 1 with everything; t4g.medium (4 GB) in phase 2 with apps and Redis only. Pricing: EC2 Instance Savings Plan 3 years, no upfront, bought in the console (not managed by Terraform)."
+}
+
+variable "app_volume_gb" {
+  type        = number
+  default     = 80
+  description = "Root volume of the APP node. Kept at 80 GB in both phases: shrinking a root volume forces instance replacement."
+}
+
+variable "db_instance_type" {
+  type        = string
+  default     = "t4g.medium"
+  description = "Phase 2, DB node: PostgreSQL 17 (3 databases) and Uptime Kuma. Minimum 4 GB RAM."
+}
+
+variable "db_volume_gb" {
+  type        = number
+  default     = 80
+  description = "Phase 2, DB node root volume (OS + PostgreSQL data)."
+}
+
+# ---- Network ---------------------------------------------------------------
+variable "vpc_cidr" {
+  type    = string
+  default = "10.10.0.0/16"
+}
+
+variable "app_subnet_cidr" {
+  type    = string
+  default = "10.10.1.0/24"
+}
+
+variable "db_subnet_cidr" {
+  type    = string
+  default = "10.10.2.0/24"
+}
+
+variable "db_private_ip" {
+  type        = string
+  default     = "10.10.2.10"
+  description = "Fixed private IP of the DB node (phase 2). APP connects to it on 5432."
+}
+
 locals {
-  tags = { Project = var.project, Environment = var.environment, ManagedBy = "terraform" }
+  tags = {
+    Project      = var.project
+    Environment  = var.environment
+    ManagedBy    = "terraform"
+    PricingModel = "ec2-instance-savings-plan-3y-no-upfront"
+  }
 }

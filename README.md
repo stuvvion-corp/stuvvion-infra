@@ -1,50 +1,60 @@
-# aws_cloud · STUVVION · Infraestructura AWS lista para producción
+# aws_cloud · STUVVION · Infraestructura AWS (v3.1, dos nodos)
 
-Paquete único para **crear la infraestructura en AWS y desplegar las apps de STUVVION** (Management, StuvCommerce, StuvGraph CMS, Manager web y sitio público). Reemplaza al paquete anterior (que asumía una API Node/Celery genérica).
+Paquete para crear la infraestructura en AWS y desplegar STUVVION: Management, StuvCommerce, StuvGraph CMS, Manager web y sitio público.
+
+## Fase actual: un servidor
+
+Por ahora se despliega **un solo servidor** (`t4g.large`, 8 GB), que corre todo: Nginx, apps, Redis, PostgreSQL y Uptime Kuma. Costo estimado: **$32.72/mes** con Savings Plan EC2 de 3 años, sin pago inicial.
+
+La arquitectura de **dos nodos** (APP + DB) ya está definida en Terraform. Se activa cuando decidas, con `enable_db_node = true` y `app_instance_type = "t4g.medium"`. El paso a paso, con respaldo, restauración y reversión, está en `MIGRACION_UN_SERVIDOR_A_DOS_NODOS.md`. Costo con dos nodos: **$42.78/mes** con Savings Plan.
+
+## Topología objetivo (dos nodos)
+
+```
+Internet ──► APP (t4g.medium, 80/443 públicos)
+              ├─ Nginx: TLS Let's Encrypt, routing por host, estáticos
+              ├─ api.<dominio>     → Management API
+              ├─ shop.<dominio>    → StuvCommerce API
+              ├─ cms.<dominio>     → StuvGraph CMS (+ cola)
+              ├─ manager / www     → estáticos en disco
+              └─ Redis (2 instancias: management y apps)
+                    │ PostgreSQL 5432 (red privada, SG de APP → SG de DB)
+                    ▼
+            DB (t4g.medium, sin puertos públicos)
+              ├─ PostgreSQL 17: management, stuvcommerce, stuvgraph
+              └─ Uptime Kuma (acceso por SSM)
+```
 
 ## Mapa del paquete
 
 | Carpeta / archivo | Qué hace | README |
 |---|---|---|
-| `docs/GUIA_Creacion_Repositorio_y_Despliegue.docx` | **Paso a paso** para crear el repositorio de infraestructura, subir este paquete, conectar GitHub↔AWS y desplegar. Empieza aquí. | (es el documento) |
-| `docs/Documentacion_Tecnica_Despliegue_AWS_STUVVION_v3.docx` | Arquitectura, costos, SO/swap/logs, despliegue por servidor, auditoría de Mes 4. | — |
-| `docs/Arquitectura_Despliegue_AWS_STUVVION_CONSOLIDADO_v3.xlsx` | **Único** libro Excel (reemplaza a los 4 anteriores): topología, presupuesto, matriz Mes 4, checklist, comandos, apps y recursos Terraform. | — |
-| `infra-terraform/` | Crea VPC×3 regiones, 3 EC2, EIP, IAM/SSM, S3, ECR, Budgets y el rol OIDC de GitHub. | `README-infra-terraform.md` |
-| `comun/` | Script de SO (swap, Docker, logs) y respaldo a S3. Se ejecuta en los 3 nodos. | `README-comun.md` |
-| `servidor1-core/` | Nodo 1 (us-east-1): API de Management + PostgreSQL + Redis + Nginx origen. | `README-servidor1-core.md` |
-| `servidor2-apps/` | Nodo 2 (us-east-2): StuvCommerce + StuvGraph CMS + PostgreSQL + Redis. | `README-servidor2-apps.md` |
-| `servidor3-gateway/` | Nodo 3 (us-west-2): gateway público TLS, front-ends estáticos, Uptime Kuma. | `README-servidor3-gateway.md` |
+| `docs/GUIA_Creacion_Repositorio_y_Despliegue_v3.1.docx` | **Paso a paso** para crear el repositorio, desplegar y verificar. Empieza aquí. | — |
+| `docs/Documentacion_Tecnica_Despliegue_AWS_STUVVION_v3.1.docx` | Arquitectura, dimensionamiento, costos, seguridad y auditoría. | — |
+| `docs/Arquitectura_Despliegue_AWS_STUVVION_CONSOLIDADO_v3.1.xlsx` | Libro Excel: topología, presupuesto, memoria, matriz de escalado, checklist y comandos. | — |
+| `infra-terraform/` | VPC, EC2 (una en fase 1; dos con `enable_db_node = true`), EIP, Security Groups, IAM/SSM, S3, ECR, Budgets y rol OIDC de GitHub. | `README-infra-terraform.md` |
+| `comun/` | Script de SO (swap, Docker, logs) y respaldo de PostgreSQL a S3. | `README-comun.md` |
+| `servidor-app/` | Nodo APP: Nginx, Management, StuvCommerce, StuvGraph CMS, Redis. En modo un servidor también PostgreSQL y Uptime Kuma (perfil `single-node`). | `README-servidor-app.md` |
+| `MIGRACION_UN_SERVIDOR_A_DOS_NODOS.md` | Runbook para pasar de un servidor a dos nodos. | — |
+| `servidor-db/` | Nodo DB: PostgreSQL 17 (3 bases) y Uptime Kuma. | `README-servidor-db.md` |
 | `ci-cd/` | Workflows de GitHub Actions (imagen → ECR → SSM; front → S3 → SSM). | `README-ci-cd.md` |
-
-## Arquitectura en una imagen mental
-
-```
-Internet ──► Nodo 3 Gateway (us-west-2, único con 80/443 públicos)
-              ├─ api.<dominio>     ──► Nodo 1 (Management API)   [respaldo: Nodo 2 profile failover]
-              ├─ shop.<dominio>    ──► Nodo 2 (StuvCommerce API)
-              ├─ cms.<dominio>     ──► Nodo 2 (StuvGraph CMS)
-              ├─ manager.<dominio> ──► estáticos en el propio gateway
-              └─ www.<dominio>     ──► estáticos en el propio gateway
-Nodos 1 y 2 aceptan 443 SOLO desde la IP del gateway. Puerto 22 cerrado: acceso por SSM.
-Autenticación, planes y pagos viven únicamente en Management (sin Keycloak).
-```
 
 ## Orden de ejecución
 
-1. `docs/GUIA_Creacion_Repositorio_y_Despliegue.docx` secciones 1–3 (cuenta AWS, repo, estado de Terraform).
-2. `infra-terraform/` → `terraform apply` (README-infra-terraform.md).
-3. En cada nodo (por SSM): verificar el bootstrap (`README-comun.md`).
-4. Nodo 1 → Nodo 2 → Nodo 3 (cada README).
-5. Subir los workflows de `ci-cd/` a cada repo de aplicación y desplegar con una etiqueta `vX.Y.Z`.
-6. Verificación final: hoja `Comandos_Verificacion` del Excel.
+1. `docs/GUIA_Creacion_Repositorio_y_Despliegue_v3.1.docx`, secciones 1 y 2 (cuenta, repo, Terraform).
+2. `infra-terraform/` → `terraform apply`.
+3. En cada nodo, por SSM: verificar el bootstrap (`comun/README-comun.md`).
+4. Nodo APP en modo un servidor (`servidor-app/README-servidor-app.md`). Nginx arranca después del certificado.
+5. Más adelante, si activas el nodo DB: `servidor-db/README-servidor-db.md` y `MIGRACION_UN_SERVIDOR_A_DOS_NODOS.md`.
+6. Workflows de `ci-cd/` en cada repo de aplicación.
 
 ## Estado de validación (honesto)
 
-- Terraform, Compose y scripts **se escribieron y revisaron, pero no se ejecutaron** (no hay cuenta AWS ni Terraform en el entorno de redacción). Ejecuta `terraform fmt -check && terraform validate && terraform plan` antes de aplicar y `docker compose config -q` en cada nodo.
-- Las variables de entorno de las apps salen de sus `application.properties` / `docker-compose.prod.yml`; si una app añade variables nuevas, súmalas al `.env.example` de su servidor.
+- Terraform, Compose y scripts están listos para ambas fases, pero **no se ejecutaron** (no hay cuenta AWS ni Terraform en el entorno de redacción). Ejecuta `terraform fmt -check && terraform validate && terraform plan` antes de aplicar, y `docker compose config -q` en cada nodo.
+- Las variables de entorno de las apps salen de sus `application.properties` / `docker-compose.prod.yml`; si una app añade variables nuevas, súmalas al `.env.example` del nodo correspondiente.
 
 ## Reglas de seguridad que no se rompen
 
-- Nunca subir `.env`, claves ni `terraform.tfvars` a Git (los `.gitignore` incluidos lo evitan).
-- Puerto 22 cerrado siempre. PostgreSQL y Redis nunca se publican.
+- Nunca subir `.env`, claves ni `terraform.tfvars` a Git (los `.gitignore` lo evitan).
+- Puerto 22 cerrado siempre. PostgreSQL y Redis nunca se publican a Internet.
 - Respaldos cifrados (SSE-S3) con acceso público bloqueado y restauración probada con `restore-db.sh`.
