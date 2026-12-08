@@ -37,7 +37,7 @@ variable "github_repositories" {
 
 variable "app_repositories" {
   type        = list(string)
-  default     = ["management-api", "stuvcommerce-api", "stuvgraph-cms"]
+  default     = ["management", "stuvcommerce", "stuvgraph-cms"]
   description = "ECR repositories (one per deployable image)."
 }
 

@@ -2,7 +2,7 @@ data "aws_caller_identity" "me" {}
 
 locals {
   bootstrap_prefix = "bootstrap"
-  user_data = <<-EOT
+  user_data        = <<-EOT
     #!/bin/bash
     # Bootstrap: install AWS CLI, fetch the OS script from S3 and run it (idempotent).
     set -euo pipefail

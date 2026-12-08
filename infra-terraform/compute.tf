@@ -21,7 +21,7 @@ resource "aws_instance" "app" {
     volume_size = var.app_volume_gb
     encrypted   = true
   }
-  tags       = { Name = "${var.project}-app" }
+  tags = { Name = "${var.project}-app" }
   lifecycle { ignore_changes = [ami, user_data] }
   depends_on = [aws_s3_object.setup_script]
 }
@@ -57,9 +57,9 @@ resource "aws_instance" "db" {
     volume_size = var.db_volume_gb
     encrypted   = true
   }
-  tags       = { Name = "${var.project}-db" }
+  tags = { Name = "${var.project}-db" }
   lifecycle {
-    ignore_changes = [ami, user_data]
+    ignore_changes  = [ami, user_data]
     prevent_destroy = true
   }
   depends_on = [aws_s3_object.setup_script]

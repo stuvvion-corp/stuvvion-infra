@@ -35,14 +35,14 @@ data "aws_iam_policy_document" "s3_backups" {
 }
 resource "aws_iam_role_policy" "s3_backups" {
 
-  name     = "backups-bucket"
-  role     = aws_iam_role.node.id
-  policy   = data.aws_iam_policy_document.s3_backups.json
+  name   = "backups-bucket"
+  role   = aws_iam_role.node.id
+  policy = data.aws_iam_policy_document.s3_backups.json
 }
 resource "aws_iam_instance_profile" "node" {
 
-  name     = "${var.project}-node-profile"
-  role     = aws_iam_role.node.name
+  name = "${var.project}-node-profile"
+  role = aws_iam_role.node.name
 }
 
 # ---- GitHub Actions OIDC: CI pushes images to ECR and triggers SSM deploys (no long-lived keys) ----
@@ -64,10 +64,12 @@ data "aws_iam_policy_document" "gh_assume" {
       variable = "token.actions.githubusercontent.com:aud"
       values   = ["sts.amazonaws.com"]
     }
+    # Only tag pushes (v*) can assume the role, which is what deploy-api.yml and deploy-frontend.yml use.
+    # Empty repos are listed so they can deploy later without editing IAM again.
     condition {
       test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = [for r in var.github_repositories : "repo:${r}:*"]
+      values   = [for r in var.github_repositories : "repo:${r}:ref:refs/tags/v*"]
     }
   }
 }
@@ -82,25 +84,35 @@ data "aws_iam_policy_document" "gh_perms" {
     resources = ["*"]
   }
   statement {
-    actions = ["ecr:BatchCheckLayerAvailability", "ecr:InitiateLayerUpload", "ecr:UploadLayerPart", "ecr:CompleteLayerUpload", "ecr:PutImage", "ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer"]
+    actions   = ["ecr:BatchCheckLayerAvailability", "ecr:InitiateLayerUpload", "ecr:UploadLayerPart", "ecr:CompleteLayerUpload", "ecr:PutImage", "ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer"]
     resources = [for r in aws_ecr_repository.app : r.arn]
   }
   statement {
     actions   = ["ssm:SendCommand"]
-    resources = ["arn:aws:ssm:*::document/AWS-RunShellScript", "arn:aws:ec2:*:${data.aws_caller_identity.me.account_id}:instance/*"]
+    resources = [aws_instance.app.arn, "arn:aws:ssm:us-east-1::document/AWS-RunShellScript"]
   }
   statement {
     actions   = ["ssm:GetCommandInvocation", "ssm:ListCommandInvocations"]
     resources = ["*"]
   }
+  # aws s3 sync needs ListBucket (scoped to the artifacts/ prefix) to compare destination objects.
   statement {
-    actions   = ["s3:PutObject", "s3:GetObject"]
+    actions   = ["s3:PutObject"]
     resources = ["${aws_s3_bucket.backups.arn}/artifacts/*"]
+  }
+  statement {
+    actions   = ["s3:ListBucket"]
+    resources = [aws_s3_bucket.backups.arn]
+    condition {
+      test     = "StringLike"
+      variable = "s3:prefix"
+      values   = ["artifacts/*"]
+    }
   }
 }
 resource "aws_iam_role_policy" "gh" {
 
-  name     = "deploy"
-  role     = aws_iam_role.github_deploy.id
-  policy   = data.aws_iam_policy_document.gh_perms.json
+  name   = "deploy"
+  role   = aws_iam_role.github_deploy.id
+  policy = data.aws_iam_policy_document.gh_perms.json
 }
