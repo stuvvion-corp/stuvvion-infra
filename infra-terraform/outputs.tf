@@ -19,7 +19,5 @@ output "dns_records_to_create" {
     "api.<domain>      A" = aws_eip.app.public_ip
     "shop.<domain>     A" = aws_eip.app.public_ip
     "cms.<domain>      A" = aws_eip.app.public_ip
-    "manager.<domain>  A" = aws_eip.app.public_ip
-    "www.<domain>      A" = aws_eip.app.public_ip
   }
 }

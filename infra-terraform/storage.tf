@@ -32,13 +32,6 @@ resource "aws_s3_bucket_lifecycle_configuration" "backups" {
     expiration { days = 30 }
     noncurrent_version_expiration { noncurrent_days = 30 }
   }
-  rule {
-    id     = "expire-artifacts"
-    status = "Enabled"
-    filter { prefix = "artifacts/" }
-    expiration { days = 14 }
-    noncurrent_version_expiration { noncurrent_days = 7 }
-  }
 }
 
 # One private ECR repository per deployable image (ARM64 images).

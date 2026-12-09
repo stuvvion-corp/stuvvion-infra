@@ -6,8 +6,9 @@ github_repositories = [
   "your-org/management",
   "your-org/stuvcommerce",
   "your-org/stuvgraph-cms",
-  "your-org/manager-web",
-  "your-org/website",
+  "your-org/einvoicing",
+  "your-org/stuverp",
+  "your-org/manager",
 ]
 # Phase 1 (default): one t4g.large with everything.
 enable_db_node = false

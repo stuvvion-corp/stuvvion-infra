@@ -64,8 +64,8 @@ data "aws_iam_policy_document" "gh_assume" {
       variable = "token.actions.githubusercontent.com:aud"
       values   = ["sts.amazonaws.com"]
     }
-    # Only tag pushes (v*) can assume the role, which is what deploy-api.yml and deploy-frontend.yml use.
-    # Empty repos are listed so they can deploy later without editing IAM again.
+    # Only tag pushes (v*) can assume the role. Used by ci-cd/.github/workflows/deploy-api.yml.
+    # Empty backend repos are listed so they can deploy later without editing IAM again.
     condition {
       test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
@@ -94,20 +94,6 @@ data "aws_iam_policy_document" "gh_perms" {
   statement {
     actions   = ["ssm:GetCommandInvocation", "ssm:ListCommandInvocations"]
     resources = ["*"]
-  }
-  # aws s3 sync needs ListBucket (scoped to the artifacts/ prefix) to compare destination objects.
-  statement {
-    actions   = ["s3:PutObject"]
-    resources = ["${aws_s3_bucket.backups.arn}/artifacts/*"]
-  }
-  statement {
-    actions   = ["s3:ListBucket"]
-    resources = [aws_s3_bucket.backups.arn]
-    condition {
-      test     = "StringLike"
-      variable = "s3:prefix"
-      values   = ["artifacts/*"]
-    }
   }
 }
 resource "aws_iam_role_policy" "gh" {

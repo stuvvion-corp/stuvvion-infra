@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Pulls one tagged image from ECR and restarts that service with health gating.
-# Usage: deploy.sh <management-api|commerce-api|cms> <tag>    (CI calls it through SSM)
+# Usage: deploy.sh <management-api|commerce-api|cms|manager-web> <tag>    (CI calls it through SSM)
 set -euo pipefail
 cd /opt/stuvvion
-SVC="${1:?usage: deploy.sh <management-api|commerce-api|cms> <tag>}"; TAG="${2:?tag}"
+SVC="${1:?usage: deploy.sh <management-api|commerce-api|cms|manager-web> <tag>}"; TAG="${2:?tag}"
 case "$SVC" in
-  management-api) VAR=MANAGEMENT_TAG; EXTRA="";;
-  commerce-api)   VAR=COMMERCE_TAG;   EXTRA="";;
-  cms)            VAR=CMS_TAG;        EXTRA="cms-queue";;
+  management-api) VAR=MANAGEMENT_TAG;   EXTRA="";;
+  commerce-api)   VAR=COMMERCE_TAG;     EXTRA="";;
+  cms)            VAR=CMS_TAG;          EXTRA="cms-queue";;
+  manager-web)    VAR=MANAGER_WEB_TAG;  EXTRA="";;
   *) echo "unknown service: $SVC"; exit 2;;
 esac
 sed -i "s/^${VAR}=.*/${VAR}=${TAG}/" .env

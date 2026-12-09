@@ -36,9 +36,12 @@ variable "github_repositories" {
 }
 
 variable "app_repositories" {
-  type        = list(string)
-  default     = ["management", "stuvcommerce", "stuvgraph-cms"]
-  description = "ECR repositories (one per deployable image)."
+  type = list(string)
+  # management-api, stuvcommerce-api y stuvgraph-cms coinciden con servidor-app/docker-compose.yml y deploy-api.yml.
+  # einvoicing-api, stuverp-api y manager-api aún no tienen servicio en compose: pendiente.
+  # stuvvion-infra no genera imagen, por eso no aparece aquí.
+  default     = ["management-api", "stuvcommerce-api", "stuvgraph-cms", "einvoicing-api", "stuverp-api", "manager-web"]
+  description = "ECR repositories (one per deployable image). Must match compose image names and workflow IMAGE values."
 }
 
 # ---- Topology -------------------------------------------------------------
