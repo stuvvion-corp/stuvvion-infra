@@ -1,17 +1,15 @@
 # Copy to terraform.tfvars (git-ignored). No secrets belong here.
 budget_alert_email  = "ops@your-domain.com"
 backup_bucket_name  = "stuvvion-db-backups-CHANGE-ME" # must be globally unique
-# Immutable OIDC subjects (E-19): numeric IDs survive a repo rename and stop a recreated repo from inheriting access.
-github_owner_id = "000000000" # gh api repos/<org>/<any-repo> --jq .owner.id
-github_repositories = {       # "owner/name" = numeric ID (gh api repos/<owner>/<name> --jq .id)
-  "your-org/stuvvion-infra" = "0"
-  "your-org/management"     = "0"
-  "your-org/stuvcommerce"   = "0"
-  "your-org/stuvgraph-cms"  = "0"
-  "your-org/einvoicing"     = "0"
-  "your-org/stuverp"        = "0"
-  "your-org/manager"        = "0"
-}
+github_repositories = [
+  "your-org/stuvvion-infra",
+  "your-org/management",
+  "your-org/stuvcommerce",
+  "your-org/stuvgraph-cms",
+  "your-org/einvoicing",
+  "your-org/stuverp",
+  "your-org/manager",
+]
 # Phase 1 (default): one t4g.large with everything.
 enable_db_node = false
 app_instance_type = "t4g.large"
