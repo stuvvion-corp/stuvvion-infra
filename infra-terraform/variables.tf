@@ -30,9 +30,14 @@ variable "budget_thresholds_usd" {
   description = "Absolute USD thresholds for ACTUAL spend alerts (no credits are assumed)."
 }
 
+variable "github_owner_id" {
+  type        = string
+  description = "Numeric ID of the GitHub organization (gh api orgs/<org> --jq .id). Needed for immutable OIDC subjects."
+}
+
 variable "github_repositories" {
-  type        = list(string)
-  description = "GitHub repos (owner/name) allowed to deploy through OIDC."
+  type        = map(string)
+  description = "GitHub repos (owner/name => numeric repository ID, from gh api repos/<owner>/<name> --jq .id) allowed to deploy through OIDC."
 }
 
 variable "app_repositories" {

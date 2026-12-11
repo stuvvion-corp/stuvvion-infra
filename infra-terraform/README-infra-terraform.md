@@ -18,7 +18,7 @@ Las instancias se pagan con un **EC2 Instance Savings Plan de 3 años, sin pago 
 ## Pasos (primer apply, fase 1)
 
 1. Credenciales: `aws configure sso` y `aws sts get-caller-identity`.
-2. Estado remoto (una sola vez): bucket `stuvvion-tfstate` y tabla `stuvvion-tfstate-lock` (comandos en la guía v3.1). Descomenta `backend "s3"` en `versions.tf`.
+2. Estado remoto (una sola vez): crea el bucket `stuvvion-tfstate` (versionado, cifrado y sin acceso público) y ejecuta `terraform init -migrate-state`. El bloqueo usa el propio S3 (`use_lockfile`), sin tabla DynamoDB.
 3. `cp terraform.tfvars.example terraform.tfvars` y completa `budget_alert_email`, `github_repositories`, `backup_bucket_name`. Deja `enable_db_node = false`.
 4. `terraform init && terraform fmt -check && terraform validate && terraform plan -out tf.plan`.
 5. `terraform apply tf.plan`. Anota `terraform output app_public_ip`.
