@@ -6,3 +6,4 @@ terraform.tfvars
 .terraform/
 *.pem
 *.key
+.DS_Store

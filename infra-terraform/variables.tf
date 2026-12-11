@@ -30,9 +30,14 @@ variable "budget_thresholds_usd" {
   description = "Absolute USD thresholds for ACTUAL spend alerts (no credits are assumed)."
 }
 
+variable "github_owner_id" {
+  type        = string
+  description = "Numeric ID of the GitHub organization (gh api orgs/<org> --jq .id). Needed for immutable OIDC subjects."
+}
+
 variable "github_repositories" {
-  type        = list(string)
-  description = "GitHub repos (owner/name) allowed to deploy through OIDC."
+  type        = map(string)
+  description = "GitHub repos (owner/name => numeric repository ID, from gh api repos/<owner>/<name> --jq .id) allowed to deploy through OIDC."
 }
 
 variable "app_repositories" {
@@ -46,7 +51,7 @@ variable "app_repositories" {
 
 # ---- Topology -------------------------------------------------------------
 # false = phase 1: one node runs everything (PostgreSQL and Kuma included, COMPOSE_PROFILES=single-node).
-# true  = phase 2: the DB node is created; the APP node keeps only the apps. See MIGRACION_UN_SERVIDOR_A_DOS_NODOS.md.
+# true  = phase 2: the DB node is created; the APP node keeps only the apps. See docs/MIGRACION_UN_SERVIDOR_A_DOS_NODOS.md.
 variable "enable_db_node" {
   type        = bool
   default     = false
@@ -78,6 +83,13 @@ variable "db_volume_gb" {
 }
 
 # ---- Network ---------------------------------------------------------------
+# Pinned on purpose: both subnets (and the instances in them) live here. Changing it replaces the subnets
+# and therefore the instances (phase 1: PostgreSQL data lives on the APP root volume).
+variable "availability_zone" {
+  type    = string
+  default = "us-east-1a"
+}
+
 variable "vpc_cidr" {
   type    = string
   default = "10.10.0.0/16"

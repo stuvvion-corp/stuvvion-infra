@@ -6,7 +6,7 @@ Paquete para crear la infraestructura en AWS y desplegar STUVVION: Management, S
 
 Por ahora se despliega **un solo servidor** (`t4g.large`, 8 GB), que corre todo: Nginx, apps, Redis, PostgreSQL y Uptime Kuma. Costo estimado: **$32.72/mes** con Savings Plan EC2 de 3 años, sin pago inicial.
 
-La arquitectura de **dos nodos** (APP + DB) ya está definida en Terraform. Se activa cuando decidas, con `enable_db_node = true` y `app_instance_type = "t4g.medium"`. El paso a paso, con respaldo, restauración y reversión, está en `MIGRACION_UN_SERVIDOR_A_DOS_NODOS.md`. Costo con dos nodos: **$42.78/mes** con Savings Plan.
+La arquitectura de **dos nodos** (APP + DB) ya está definida en Terraform. Se activa cuando decidas, con `enable_db_node = true` y `app_instance_type = "t4g.medium"`. El paso a paso, con respaldo, restauración y reversión, está en `docs/MIGRACION_UN_SERVIDOR_A_DOS_NODOS.md`. Costo con dos nodos: **$42.78/mes** con Savings Plan.
 
 ## Topología objetivo (dos nodos)
 
@@ -35,7 +35,9 @@ Internet ──► APP (t4g.medium, 80/443 públicos)
 | `infra-terraform/` | VPC, EC2 (una en fase 1; dos con `enable_db_node = true`), EIP, Security Groups, IAM/SSM, S3, ECR, Budgets y rol OIDC de GitHub. | `README-infra-terraform.md` |
 | `comun/` | Script de SO (swap, Docker, logs) y respaldo de PostgreSQL a S3. | `README-comun.md` |
 | `servidor-app/` | Nodo APP: Nginx, Management, StuvCommerce, StuvGraph CMS, Redis. En modo un servidor también PostgreSQL y Uptime Kuma (perfil `single-node`). | `README-servidor-app.md` |
-| `MIGRACION_UN_SERVIDOR_A_DOS_NODOS.md` | Runbook para pasar de un servidor a dos nodos. | — |
+| `docs/MIGRACION_UN_SERVIDOR_A_DOS_NODOS.md` | Runbook para pasar de un servidor a dos nodos. | — |
+| `docs/documentation-deploy.md` · `docs/errors-implementation.md` | Estado del despliegue y registro de errores históricos (causa, solución, prevención). | — |
+| `ops/estado.sh` | Estado real desde el Mac, solo lectura: instancia, DNS, OIDC, ECR y GitHub. | — |
 | `servidor-db/` | Nodo DB: PostgreSQL 17 (3 bases) y Uptime Kuma. | `README-servidor-db.md` |
 | `ci-cd/` | Workflows de GitHub Actions (imagen → ECR → SSM; front → S3 → SSM). | `README-ci-cd.md` |
 
@@ -45,7 +47,7 @@ Internet ──► APP (t4g.medium, 80/443 públicos)
 2. `infra-terraform/` → `terraform apply`.
 3. En cada nodo, por SSM: verificar el bootstrap (`comun/README-comun.md`).
 4. Nodo APP en modo un servidor (`servidor-app/README-servidor-app.md`). Nginx arranca después del certificado.
-5. Más adelante, si activas el nodo DB: `servidor-db/README-servidor-db.md` y `MIGRACION_UN_SERVIDOR_A_DOS_NODOS.md`.
+5. Más adelante, si activas el nodo DB: `servidor-db/README-servidor-db.md` y `docs/MIGRACION_UN_SERVIDOR_A_DOS_NODOS.md`.
 6. Workflows de `ci-cd/` en cada repo de aplicación.
 
 ## Estado de validación (honesto)
