@@ -42,10 +42,11 @@ variable "github_repositories" {
 
 variable "app_repositories" {
   type = list(string)
-  # management-api, stuvcommerce-api y stuvgraph-cms coinciden con servidor-app/docker-compose.yml y deploy-api.yml.
+  # management-api, stuvcommerce-api, stuvgraph-cms y stuvgraph-api coinciden con servidor-app/docker-compose.yml y los release.yml.
+  # stuvgraph-api = StuvGraph 2 (Spring Boot WebFlux, repo stuvvion-corp/stuvgraph-api); convive con stuvgraph-cms hasta el corte.
   # einvoicing-api, stuverp-api y manager-api aún no tienen servicio en compose: pendiente.
   # stuvvion-infra no genera imagen, por eso no aparece aquí.
-  default     = ["management-api", "stuvcommerce-api", "stuvgraph-cms", "einvoicing-api", "stuverp-api", "manager-web"]
+  default     = ["management-api", "stuvcommerce-api", "stuvgraph-cms", "stuvgraph-api", "einvoicing-api", "stuverp-api", "manager-web"]
   description = "ECR repositories (one per deployable image). Must match compose image names and workflow IMAGE values."
 }
 
@@ -118,4 +119,30 @@ locals {
     ManagedBy    = "terraform"
     PricingModel = "ec2-instance-savings-plan-3y-no-upfront"
   }
+}
+# ---- Amazon Bedrock (IA de StuvGraph 2) ---------------------------------------
+# El nodo APP invoca Bedrock con su rol IAM (sin claves). Solo estos modelos quedan permitidos.
+# Claude Sonnet 5.5 en us-east-1 solo se sirve por inferencia entre regiones (perfil "us."), que enruta a us-east-1, us-east-2 y us-west-2.
+variable "bedrock_chat_model_id" {
+  type        = string
+  default     = "anthropic.claude-sonnet-5-5"
+  description = "Id del modelo base de chat en Bedrock (sin prefijo de región)."
+}
+
+variable "bedrock_chat_inference_profile_id" {
+  type        = string
+  default     = "us.anthropic.claude-sonnet-5-5"
+  description = "Perfil de inferencia entre regiones que usa la app (AI_CHAT_MODEL)."
+}
+
+variable "bedrock_chat_regions" {
+  type        = list(string)
+  default     = ["us-east-1", "us-east-2", "us-west-2"]
+  description = "Regiones a las que el perfil de inferencia US puede enrutar (el permiso debe cubrir el modelo base en todas)."
+}
+
+variable "bedrock_embedding_model_id" {
+  type        = string
+  default     = "amazon.titan-embed-text-v2:0"
+  description = "Modelo de embeddings (AI_EMBEDDING_MODEL). Cambiarlo obliga a re-indexar."
 }

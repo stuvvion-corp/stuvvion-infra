@@ -39,6 +39,24 @@ resource "aws_iam_role_policy" "s3_backups" {
   role   = aws_iam_role.node.id
   policy = data.aws_iam_policy_document.s3_backups.json
 }
+# Bedrock (StuvGraph 2): solo invocar, solo los modelos configurados. Sin permisos de administración ni de Marketplace:
+# el acceso a los modelos se habilita una vez desde la consola (ver servidor-app/STUVGRAPH-API-DESPLIEGUE.md, paso 4).
+data "aws_iam_policy_document" "bedrock_invoke" {
+  statement {
+    actions = ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"]
+    resources = concat(
+      ["arn:aws:bedrock:us-east-1:${data.aws_caller_identity.me.account_id}:inference-profile/${var.bedrock_chat_inference_profile_id}"],
+      [for r in var.bedrock_chat_regions : "arn:aws:bedrock:${r}::foundation-model/${var.bedrock_chat_model_id}"],
+      ["arn:aws:bedrock:us-east-1::foundation-model/${var.bedrock_embedding_model_id}"],
+    )
+  }
+}
+resource "aws_iam_role_policy" "bedrock_invoke" {
+
+  name   = "bedrock-invoke"
+  role   = aws_iam_role.node.id
+  policy = data.aws_iam_policy_document.bedrock_invoke.json
+}
 resource "aws_iam_instance_profile" "node" {
 
   name = "${var.project}-node-profile"
