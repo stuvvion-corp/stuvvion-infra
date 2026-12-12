@@ -48,6 +48,7 @@ free -h && vmstat 1 10                                         # swap sin uso so
 | Desplegar una app | `./scripts/deploy.sh management-api <tag>` (o `commerce-api`, `cms`) |
 | Revertir | `./scripts/deploy.sh <servicio> <tag-anterior>` (migraciones Flyway aditivas) |
 | Pasar a fase 2 | `docs/MIGRACION_UN_SERVIDOR_A_DOS_NODOS.md` |
+| Secretos fuera del disco (SSM) | `docs/SECRETS_SSM.md`: `config.env` + `secrets.list` → `/run/stuvvion/env`; `.env` pasa a ser un enlace |
 
 ## Notas
 

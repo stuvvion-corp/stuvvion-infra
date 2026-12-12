@@ -12,16 +12,22 @@ case "$SVC" in
   manager-web)    VAR=MANAGER_WEB_TAG;  EXTRA="";;
   *) echo "unknown service: $SVC"; exit 2;;
 esac
-grep -q "^${VAR}=" .env || { echo "${VAR} is missing in /opt/stuvvion/.env: add the line ${VAR}=${TAG} first" >&2; exit 2; }
-sed -i "s/^${VAR}=.*/${VAR}=${TAG}/" .env
+# With secrets in SSM (config.env exists) the editable settings live in config.env and .env is rendered to tmpfs by render-env.sh.
+# Without config.env (classic mode) everything stays in .env, exactly as before.
+if [ -f config.env ]; then ENVFILE=config.env; else ENVFILE=.env; fi
+render() { if [ "$ENVFILE" = config.env ]; then ./scripts/render-env.sh; fi; }
+grep -q "^${VAR}=" "$ENVFILE" || { echo "${VAR} is missing in /opt/stuvvion/${ENVFILE}: add the line ${VAR}=${TAG} first" >&2; exit 2; }
+sed -i "s/^${VAR}=.*/${VAR}=${TAG}/" "$ENVFILE"
+render
 # graph-api vive en el perfil opcional `stuvgraph2`: tras su primer despliegue sano se añade a COMPOSE_PROFILES
 # para que un `docker compose up -d` sin nombre y `--remove-orphans` lo traten como parte del stack.
 enable_profile() {
   [ "$SVC" = graph-api ] || return 0
-  grep -qE '^COMPOSE_PROFILES=.*stuvgraph2' .env && return 0
-  if grep -qE '^COMPOSE_PROFILES=.+' .env; then sed -i 's/^COMPOSE_PROFILES=\(.*\)/COMPOSE_PROFILES=\1,stuvgraph2/' .env
-  elif grep -q '^COMPOSE_PROFILES=' .env; then sed -i 's/^COMPOSE_PROFILES=.*/COMPOSE_PROFILES=stuvgraph2/' .env
-  else echo 'COMPOSE_PROFILES=stuvgraph2' >> .env; fi
+  grep -qE '^COMPOSE_PROFILES=.*stuvgraph2' "$ENVFILE" && return 0
+  if grep -qE '^COMPOSE_PROFILES=.+' "$ENVFILE"; then sed -i 's/^COMPOSE_PROFILES=\(.*\)/COMPOSE_PROFILES=\1,stuvgraph2/' "$ENVFILE"
+  elif grep -q '^COMPOSE_PROFILES=' "$ENVFILE"; then sed -i 's/^COMPOSE_PROFILES=.*/COMPOSE_PROFILES=stuvgraph2/' "$ENVFILE"
+  else echo 'COMPOSE_PROFILES=stuvgraph2' >> "$ENVFILE"; fi
+  render
   echo "COMPOSE_PROFILES ahora incluye stuvgraph2"
 }
 set -a; . ./.env; set +a

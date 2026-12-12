@@ -1,0 +1,22 @@
+# Renders /run/stuvvion/env (tmpfs) from config.env + SSM at boot, so `docker compose` and the backup cron find /opt/stuvvion/.env.
+# Running containers do not need it (Docker keeps their environment); only compose commands and scripts do.
+# Install: sudo cp /opt/stuvvion/systemd/stuvvion-env.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now stuvvion-env
+[Unit]
+Description=STUVVION: render environment from SSM Parameter Store into tmpfs
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=/opt/stuvvion/config.env
+
+[Service]
+Type=oneshot
+User=ubuntu
+RuntimeDirectory=stuvvion
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=yes
+ExecStart=/opt/stuvvion/scripts/render-env.sh
+Restart=on-failure
+RestartSec=15
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
