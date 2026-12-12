@@ -116,8 +116,9 @@ privado GitHub puede pedir el plan Team o Pro para esto; no bloquea el despliegu
 
 ## 6. Preparar el servidor: primero `.env`, después archivos
 
-**Importante (E-11):** el compose nuevo exige `GRAPH_TAG` y las contraseñas nuevas. Si copias primero el compose,
-cualquier `docker compose` (incluido un despliegue de otro servicio) fallará hasta que existan. Por eso el `.env` va antes.
+El compose es seguro aunque falte algo de esto: `graph-api` está en el perfil opcional `stuvgraph2` (un
+`docker compose up -d` sin nombre no lo toca), Nginx no depende de él, y PostgreSQL sigue con la imagen oficial
+hasta que pongas `POSTGRES_IMAGE` en el paso 7. Aun así, completa el `.env` antes de copiar los archivos.
 
 ### 6.1 Cuenta de servicio en Manager
 
@@ -222,8 +223,11 @@ docker compose config --quiet && echo "compose OK"
 
 Debe imprimir `compose OK`. Si dice `required variable ... is missing a value`, vuelve a 6.4.
 
-**No ejecutes todavía ningún `docker compose up` ni despliegues de otros servicios** hasta terminar el paso 7:
-el compose ahora apunta a la imagen nueva de PostgreSQL y un `up` la reconstruiría y reiniciaría la base sin control.
+Recarga Nginx con la configuración nueva (no necesita que `graph-api` exista; `/v2/` dará 502 hasta el paso 8):
+
+```bash
+docker compose exec nginx nginx -t && docker compose exec nginx nginx -s reload
+```
 
 ## 7. PostgreSQL con pgvector [Servidor]
 
@@ -231,17 +235,17 @@ el compose ahora apunta a la imagen nueva de PostgreSQL y un `up` la reconstruir
 
 ```bash
 cd /opt/stuvvion
-docker compose build postgres
+docker build -t stuvvion/postgres-pgvector:17 /opt/stuvvion/postgres
 docker run --rm stuvvion/postgres-pgvector:17 sh -c 'ls /usr/local/share/postgresql/extension/vector.control && postgres --version'
 ```
 
 Debe mostrar la ruta de `vector.control` y `postgres (PostgreSQL) 17.x`. Si la compilación falla, **detente**:
-el servicio actual sigue intacto. Restaura el compose con `cp docker-compose.yml.bak-$D docker-compose.yml`
-y envíame el error.
+el servicio actual sigue intacto (todavía usa la imagen oficial). Envíame el error.
 
 ### 7.2 Recrear solo PostgreSQL (corte de ~30 s)
 
 ```bash
+echo 'POSTGRES_IMAGE=stuvvion/postgres-pgvector:17' >> .env
 docker compose up -d --no-deps postgres
 for i in $(seq 1 30); do s=$(docker inspect -f '{{.State.Health.Status}}' "$(docker compose ps -q postgres)"); echo "$s"; [ "$s" = healthy ] && break; sleep 2; done
 docker compose ps
@@ -288,28 +292,20 @@ gh run watch --repo stuvvion-corp/stuvgraph-api $(gh run list --repo stuvvion-co
 ```
 
 El workflow **Release** compila, sube la imagen `stuvvion/stuvgraph-api:0.1.0` a ECR y ejecuta `deploy.sh graph-api 0.1.0`
-en el servidor por SSM. Tarda unos 10–15 min. El último paso debe imprimir `deployed graph-api 0.1.0`.
+en el servidor por SSM. Cuando `graph-api` queda sano, `deploy.sh` añade `stuvgraph2` a `COMPOSE_PROFILES` en el `.env`. Tarda unos 10–15 min. El último paso debe imprimir `deployed graph-api 0.1.0`.
 Si falla, **no reutilices el tag** (E-21): corrige y usa `v0.1.1`.
 
-## 9. Publicar `/v2/` en Nginx [Servidor]
+## 9. Comprobar `graph-api` [Servidor]
 
 ```bash
 cd /opt/stuvvion
 docker compose ps graph-api
 docker compose logs --tail=80 graph-api | grep -iE 'error|exception|Started'
+grep '^COMPOSE_PROFILES=' .env
 ```
 
-`graph-api` debe estar `(healthy)` y el log mostrar `Started StuvgraphApplication` sin `ERROR`.
-
-Si Nginx **ya está corriendo** (`docker compose ps nginx` lo muestra `Up`), recárgalo sin corte:
-
-```bash
-docker compose exec nginx nginx -t && docker compose exec nginx nginx -s reload
-```
-
-Si Nginx **aún no está levantado** (no todos los backends tienen imagen todavía), no hagas nada más aquí:
-cuando todos estén `healthy`, se levanta con `docker compose up -d nginx` como indica la sección 5 de
-`documentation-deploy.md` (ahora también espera a `graph-api`).
+`graph-api` debe estar `(healthy)`, el log mostrar `Started StuvgraphApplication` sin `ERROR`, y `COMPOSE_PROFILES`
+incluir `stuvgraph2`. Nginx no necesita recarga: resuelve `graph-api` en cada petición.
 
 ## 10. Verificación final [Mac]
 
@@ -337,7 +333,7 @@ read -rs KEY && curl -s -H "Authorization: Bearer $KEY" https://cms.stuvvion.com
   Para retirarlo temporalmente: `docker compose stop graph-api` (Nginx sigue sirviendo el CMS PHP; `/v2/` dará 502).
 - **Volver a una versión anterior de graph-api:** `/opt/stuvvion/scripts/deploy.sh graph-api <tag-anterior>`.
 - **Volver a PostgreSQL sin pgvector** (solo si 7.2 dio problemas):
-  `cp docker-compose.yml.bak-<fecha> docker-compose.yml && docker compose up -d --no-deps postgres`.
+  `sed -i '/^POSTGRES_IMAGE=/d' .env && docker compose up -d --no-deps postgres`.
   Los datos no se pierden (mismo volumen); `stuvgraph_api` quedaría sin poder usar la extensión.
 - **Nginx no recarga:** `cp config/nginx.conf.bak-<fecha> config/nginx.conf && docker compose exec nginx nginx -s reload`.
 

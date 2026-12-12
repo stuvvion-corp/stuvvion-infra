@@ -14,7 +14,7 @@ El mismo `docker-compose.yml` sirve para las dos fases. Lo que cambia es el perf
 | `docker-compose.yml` | `/opt/stuvvion/docker-compose.yml` |
 | `init/01-roles-and-databases.sh` | `/opt/stuvvion/init/` (PostgreSQL lo ejecuta una vez, en fase 1) |
 | `init/02-stuvgraph-api.sh` | `/opt/stuvvion/init/` (base `stuvgraph_api` + pgvector; en un servidor ya creado se ejecuta a mano, ver `STUVGRAPH-API-DESPLIEGUE.md`) |
-| `postgres/Dockerfile` | `/opt/stuvvion/postgres/` (PostgreSQL 17 Alpine + pgvector; `docker compose build postgres`) |
+| `postgres/Dockerfile` | `/opt/stuvvion/postgres/` (PostgreSQL 17 Alpine + pgvector; `docker build -t stuvvion/postgres-pgvector:17 /opt/stuvvion/postgres` y `POSTGRES_IMAGE` en `.env`) |
 | `.env.example` | `/opt/stuvvion/.env` (`chmod 600`, valores reales) |
 | `config/nginx.conf` | `/opt/stuvvion/config/nginx.conf` |
 | `scripts/*.sh` | `/opt/stuvvion/scripts/` |
