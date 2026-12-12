@@ -27,14 +27,14 @@ aws iam get-role --role-name stuvvion-github-deploy \
   --output text | tr '\t' '\n' | sed 's/^/  /'
 
 echo "== 4. ECR: published images =="
-for r in management-api stuvcommerce-api stuvgraph-cms manager-web; do
+for r in management-api stuvcommerce-api stuvgraph-cms stuvgraph-api stuvgraph-app manager-web; do
   tags=$(aws ecr describe-images --repository-name "stuvvion/$r" --region "$REGION" \
     --query 'imageDetails[].imageTags[]' --output text 2>&1)
   [ -n "$tags" ] && ok "$r: $tags" || warn "$r: without images"
 done
 
 echo "== 5. GitHub by repository =="
-for r in management stuvcommerce stuvgraph-cms manager; do
+for r in management stuvcommerce stuvgraph-cms stuvgraph-api stuvgraph-app manager; do
   vars=$(gh variable list --repo "$ORG/$r" 2>/dev/null | awk '{print $1}' | tr '\n' ' ')
   wfs=$(gh workflow list --repo "$ORG/$r" 2>/dev/null | awk '{print $1}' | tr '\n' ' ')
   echo "  -- $r"
