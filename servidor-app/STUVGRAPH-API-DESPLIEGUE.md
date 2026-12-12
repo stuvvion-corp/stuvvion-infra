@@ -426,7 +426,7 @@ docker compose ps graph-api
 docker compose logs --tail=80 graph-api | grep -Ei 'error|migrat|started'
 ```
 
-Debe verse `Successfully applied 2 migrations` (V2 webhooks y V3 medios) y el contenedor `healthy`.
+Debe verse `Successfully applied 3 migrations` (V2 webhooks, V3 medios y V4 compatibilidad) y el contenedor `healthy`.
 
 ### E. Comprobación [Mac]
 
