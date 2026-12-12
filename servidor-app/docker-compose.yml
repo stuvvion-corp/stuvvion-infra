@@ -36,6 +36,8 @@ x-cms-env: &cms-env
   MANAGEMENT_APP_KEY: stuvgraph
   MANAGEMENT_CLIENT_ID: ${CMS_MANAGEMENT_CLIENT_ID:-stuvvion-stuvgraph}
   MANAGEMENT_CLIENT_SECRET: ${CMS_MANAGEMENT_CLIENT_SECRET:-}
+  # Where the CMS sends people to sign in (/apps/stuvgraph/open on Manager). Manager hosts the customer portal.
+  MANAGEMENT_PORTAL_URL: ${CUSTOMER_PORTAL_URL:-${ADMIN_APP_URL:-}}
 
 services:
   nginx:
@@ -88,6 +90,11 @@ services:
       ADMIN_APP_URL: ${ADMIN_APP_URL:?}
       ADMIN_MAIL_FROM: ${ADMIN_MAIL_FROM:?}
       TENANT_MAIL_FROM: ${TENANT_MAIL_FROM:-${ADMIN_MAIL_FROM}}
+      # Customer portal (Manager): links in verification, reset and invitation e-mails. Unset, they pointed to localhost.
+      CUSTOMER_PORTAL_URL: ${CUSTOMER_PORTAL_URL:-${ADMIN_APP_URL}}
+      # Where "Open" sends a customer for each app (the app redeems ?code= with its service account). Empty = app not launchable.
+      TENANT_LAUNCH_STUVGRAPH_URL: ${TENANT_LAUNCH_STUVGRAPH_URL:-}
+      TENANT_LAUNCH_STUVCOMMERCE_URL: ${TENANT_LAUNCH_STUVCOMMERCE_URL:-}
       # First administrator: only used while no administrator exists. Remove both values from .env after the first start.
       BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
       BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
