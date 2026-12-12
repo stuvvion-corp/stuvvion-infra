@@ -69,7 +69,7 @@ El servicio que se pasa a `deploy.sh` debe estar en su lista: `management-api`, 
 
 ## 5. Primer despliegue (orden)
 
-Nginx no arranca hasta que los servicios de los que depende estén sanos: `management-api`, `commerce-api`, `cms`, `graph-api` y `manager-web`. Primer despliegue de `graph-api`: `servidor-app/STUVGRAPH-API-DESPLIEGUE.md`. Por eso el orden es:
+Nginx no arranca hasta que los servicios de los que depende estén sanos: `management-api`, `commerce-api`, `cms` y `manager-web` (no de `graph-api`, que es opcional). Primer despliegue de `graph-api`: `servidor-app/STUVGRAPH-API-DESPLIEGUE.md`. Por eso el orden es:
 
 1. Infraestructura base arriba: PostgreSQL, Redis, Kuma (ya está).
 2. Desplegar cada backend y `manager-web` con su tag.

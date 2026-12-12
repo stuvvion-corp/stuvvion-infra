@@ -52,7 +52,6 @@ services:
       management-api: { condition: service_healthy }
       commerce-api: { condition: service_healthy }
       cms: { condition: service_healthy }
-      graph-api: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
       interval: 30s
@@ -211,7 +210,10 @@ services:
   # Nginx lo publica en https://cms.<dominio>/v2/ . Bedrock usa el rol IAM de la instancia (sin claves).
   graph-api:
     <<: *hardening
-    image: ${ECR_REGISTRY:?}/stuvvion/stuvgraph-api:${GRAPH_TAG:?}
+    # Opcional: no entra en un `docker compose up -d` sin nombre hasta que COMPOSE_PROFILES incluya `stuvgraph2`.
+    # deploy.sh lo levanta por nombre (`up -d graph-api`), lo que activa el perfil para ese comando.
+    profiles: ["stuvgraph2"]
+    image: ${ECR_REGISTRY:?}/stuvvion/stuvgraph-api:${GRAPH_TAG:-0.0.0}
     environment:
       SPRING_PROFILES_ACTIVE: prod
       JAVA_OPTS: "-XX:MaxRAMPercentage=70 -XX:+ExitOnOutOfMemoryError -XX:+UseSerialGC -Xss512k"
@@ -219,20 +221,20 @@ services:
       DB_PORT: "5432"
       DB_NAME: stuvgraph_api
       DB_USER: stuvgraph_api_app
-      DB_PASSWORD: ${STUVGRAPH_API_DB_APP_PASSWORD:?}
+      DB_PASSWORD: ${STUVGRAPH_API_DB_APP_PASSWORD:-}
       DB_MIGRATOR_USER: stuvgraph_api_migrator
-      DB_MIGRATOR_PASSWORD: ${STUVGRAPH_API_DB_MIGRATOR_PASSWORD:?}
+      DB_MIGRATOR_PASSWORD: ${STUVGRAPH_API_DB_MIGRATOR_PASSWORD:-}
       API_DOCS_ENABLED: "false"
       GRAPHQL_INTROSPECTION: "false"
-      CORS_ALLOWED_ORIGINS: ${GRAPH_CORS_ALLOWED_ORIGINS:?}
+      CORS_ALLOWED_ORIGINS: ${GRAPH_CORS_ALLOWED_ORIGINS:-}
       METRICS_USER: prometheus
       METRICS_PASSWORD: ${METRICS_PASSWORD:?}
       MANAGEMENT_API_URL: ${MANAGEMENT_API_URL:?}
       MANAGEMENT_JWKS_URI: ${MANAGEMENT_JWKS_URI:?}
       MANAGEMENT_TOKEN_URL: ${MANAGEMENT_TOKEN_URL:?}
       MANAGEMENT_APP_KEY: stuvgraph
-      MANAGEMENT_CLIENT_ID: ${GRAPH_MANAGEMENT_CLIENT_ID:?}
-      MANAGEMENT_CLIENT_SECRET: ${GRAPH_MANAGEMENT_CLIENT_SECRET:?}
+      MANAGEMENT_CLIENT_ID: ${GRAPH_MANAGEMENT_CLIENT_ID:-}
+      MANAGEMENT_CLIENT_SECRET: ${GRAPH_MANAGEMENT_CLIENT_SECRET:-}
       TENANT_JWT_ISSUER: ${TENANT_JWT_ISSUER:?}
       AWS_REGION: us-east-1
       AI_CHAT_MODEL: ${AI_CHAT_MODEL:-us.anthropic.claude-sonnet-5-5}
@@ -291,9 +293,10 @@ services:
   postgres:
     <<: *hardening
     profiles: ["single-node"]
-    # postgres:17-alpine + pgvector (StuvGraph 2). Se construye en el nodo: docker compose build postgres
-    image: stuvvion/postgres-pgvector:17
-    build: { context: ./postgres }
+    # Por defecto la imagen oficial. Para StuvGraph 2 (pgvector): construir a mano
+    #   docker build -t stuvvion/postgres-pgvector:17 /opt/stuvvion/postgres
+    # y poner POSTGRES_IMAGE=stuvvion/postgres-pgvector:17 en .env (reinicio controlado de postgres).
+    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${DB_SUPERUSER_PASSWORD:?}
@@ -303,8 +306,8 @@ services:
       COMMERCE_DB_APP_PASSWORD: ${COMMERCE_DB_APP_PASSWORD:?}
       COMMERCE_DB_MIGRATOR_PASSWORD: ${COMMERCE_DB_MIGRATOR_PASSWORD:?}
       CMS_DB_PASSWORD: ${CMS_DB_PASSWORD:?}
-      STUVGRAPH_API_DB_APP_PASSWORD: ${STUVGRAPH_API_DB_APP_PASSWORD:?}
-      STUVGRAPH_API_DB_MIGRATOR_PASSWORD: ${STUVGRAPH_API_DB_MIGRATOR_PASSWORD:?}
+      STUVGRAPH_API_DB_APP_PASSWORD: ${STUVGRAPH_API_DB_APP_PASSWORD:-}
+      STUVGRAPH_API_DB_MIGRATOR_PASSWORD: ${STUVGRAPH_API_DB_MIGRATOR_PASSWORD:-}
     command:
       - postgres
       - -c

@@ -14,12 +14,22 @@ case "$SVC" in
 esac
 grep -q "^${VAR}=" .env || { echo "${VAR} is missing in /opt/stuvvion/.env: add the line ${VAR}=${TAG} first" >&2; exit 2; }
 sed -i "s/^${VAR}=.*/${VAR}=${TAG}/" .env
+# graph-api vive en el perfil opcional `stuvgraph2`: tras su primer despliegue sano se añade a COMPOSE_PROFILES
+# para que un `docker compose up -d` sin nombre y `--remove-orphans` lo traten como parte del stack.
+enable_profile() {
+  [ "$SVC" = graph-api ] || return 0
+  grep -qE '^COMPOSE_PROFILES=.*stuvgraph2' .env && return 0
+  if grep -qE '^COMPOSE_PROFILES=.+' .env; then sed -i 's/^COMPOSE_PROFILES=\(.*\)/COMPOSE_PROFILES=\1,stuvgraph2/' .env
+  elif grep -q '^COMPOSE_PROFILES=' .env; then sed -i 's/^COMPOSE_PROFILES=.*/COMPOSE_PROFILES=stuvgraph2/' .env
+  else echo 'COMPOSE_PROFILES=stuvgraph2' >> .env; fi
+  echo "COMPOSE_PROFILES ahora incluye stuvgraph2"
+}
 set -a; . ./.env; set +a
 aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin "${ECR_REGISTRY}"
 docker compose pull "$SVC" $EXTRA
 docker compose up -d --remove-orphans "$SVC" $EXTRA
 for i in $(seq 1 30); do
-  [ "$(docker inspect -f '{{.State.Health.Status}}' "$(docker compose ps -q "$SVC")")" = healthy ] && { echo "deployed $SVC $TAG"; docker image prune -f >/dev/null; exit 0; }
+  [ "$(docker inspect -f '{{.State.Health.Status}}' "$(docker compose ps -q "$SVC")")" = healthy ] && { enable_profile; echo "deployed $SVC $TAG"; docker image prune -f >/dev/null; exit 0; }
   sleep 10
 done
 echo "$SVC did not become healthy; roll back with: deploy.sh $SVC <previous-tag>" >&2; exit 1
