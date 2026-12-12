@@ -6,6 +6,7 @@ github_repositories = [
   "your-org/management",
   "your-org/stuvcommerce",
   "your-org/stuvgraph-cms",
+  "your-org/stuvgraph-api",
   "your-org/einvoicing",
   "your-org/stuverp",
   "your-org/manager",
