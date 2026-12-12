@@ -81,23 +81,20 @@ aws ecr describe-repositories --repository-names stuvvion/stuvgraph-api --region
 El segundo comando debe imprimir `360992044542.dkr.ecr.us-east-1.amazonaws.com/stuvvion/stuvgraph-api`.
 Guarda el valor de `github_deploy_role_arn` para el paso 5.
 
-## 4. Habilitar los modelos en Amazon Bedrock (consola, una sola vez)
+## 4. Comprobar los modelos de Amazon Bedrock (una sola vez)
 
-1. Entra a la consola de AWS en la región **us-east-1 (N. Virginia)**.
-2. Abre **Amazon Bedrock → Model catalog**.
-3. Busca **Claude Sonnet 5.5** (Anthropic) y ábrelo. Si muestra el formulario de caso de uso de Anthropic
-   (*Submit use case details*), complétalo y envíalo. Es una sola vez por cuenta.
-4. Busca **Titan Text Embeddings V2** (Amazon) y comprueba que aparece como disponible.
+El modelo de texto por defecto es **Amazon Nova Lite** (barato y sin formulario de Anthropic; la cuenta no tiene
+acceso a modelos de Anthropic). Los embeddings son **Titan Text Embeddings V2**. Ambos son modelos de Amazon y no
+requieren solicitud de acceso.
 
 Prueba **[Mac]** con tu usuario administrador (cuesta una fracción de centavo):
 
 ```bash
-aws bedrock-runtime converse --region us-east-1 --model-id us.anthropic.claude-sonnet-5-5 --messages '[{"role":"user","content":[{"text":"Responde solo: ok"}]}]' --query 'output.message.content[0].text' --output text
+aws bedrock-runtime converse --region us-east-1 --model-id us.amazon.nova-lite-v1:0 --messages '[{"role":"user","content":[{"text":"Responde solo: ok"}]}]' --query 'output.message.content[0].text' --output text
 ```
 
-Debe imprimir `ok`. Hazla con tu usuario administrador: la primera invocación de un modelo de Anthropic con un usuario
-que tiene permisos de AWS Marketplace es la que deja el modelo habilitado para toda la cuenta; el rol del servidor no
-tiene esos permisos a propósito. Si devuelve `AccessDeniedException` hablando de *model access* o *use case*, falta el punto 3.
+Debe imprimir `ok`. Si devuelve `AccessDeniedException`, abre **Amazon Bedrock → Model catalog** en us-east-1,
+busca **Nova Lite** y comprueba que aparece como disponible.
 
 ## 5. Variables del repositorio `stuvgraph-api` en GitHub [Mac]
 
@@ -342,3 +339,165 @@ read -rs KEY && curl -s -H "Authorization: Bearer $KEY" https://cms.stuvvion.com
 Cuando PostgreSQL pase al nodo DB (`docs/MIGRACION_UN_SERVIDOR_A_DOS_NODOS.md`), `servidor-db/docker-compose.yml`
 debe usar la misma imagen con pgvector (`servidor-app/postgres/Dockerfile`) y el `.env` del nodo DB debe incluir
 `stuvgraph_api` en `BACKUP_DATABASES`. Ese cambio aún **no** está hecho en `servidor-db/`.
+
+## Actualización: webhooks y medios (fase 3 de la migración)
+
+Requiere: PR de stuvvion-infra con el bucket de medios fusionado y la versión de stuvgraph-api con webhooks y medios
+publicada (tag). Orden: Terraform → `.env` → archivos → imagen.
+
+### A. Terraform [Mac]
+
+```bash
+cd ~/IdeaProjects/stuvvion-infra && git checkout main && git pull
+cd infra-terraform
+terraform plan -out=media.tfplan
+```
+
+El plan debe **crear** solo: `aws_s3_bucket.media` y sus 7 recursos asociados (`ownership_controls`,
+`public_access_block`, `server_side_encryption_configuration`, `versioning`, `lifecycle_configuration`,
+`cors_configuration`, `policy`) y `aws_iam_role_policy.s3_media`. Si además cambia `aws_iam_role_policy.bedrock_invoke`
+es porque `terraform.tfvars` no fija el modelo de chat y pasa al valor por defecto Nova Lite (es lo esperado).
+No debe **destruir** nada. Si todo cuadra:
+
+```bash
+terraform apply media.tfplan
+terraform output -raw media_bucket
+```
+
+Copia el nombre del bucket que imprime la última línea (no es un secreto).
+
+### B. Variables nuevas en `.env` [Servidor]
+
+```bash
+sudo -iu ubuntu
+cd /opt/stuvvion
+cp .env .env.bak-$(date +%Y%m%d-%H%M)
+grep -c '^STUVGRAPH_ENCRYPTION_KEY=' .env
+```
+
+Si el último comando imprime `0`, genera la clave en el servidor (no se muestra en pantalla):
+
+```bash
+echo "STUVGRAPH_ENCRYPTION_KEY=$(openssl rand -base64 32)" >> .env
+```
+
+Si el servidor ya usa secretos en SSM (existe `/opt/stuvvion/config.env`), la clave va a Parameter Store como
+`STUVGRAPH_ENCRYPTION_KEY` (SecureString) en lugar de `.env`, y `MEDIA_*` van en `config.env`.
+Si imprime `1`, **no la regeneres**: los secretos de webhooks ya cifrados dejarían de poder leerse.
+Después añade el bucket (sustituye `NOMBRE_DEL_BUCKET` por la salida de `terraform output -raw media_bucket`):
+
+```bash
+sed -i '/^MEDIA_BUCKET=/d;/^MEDIA_PUBLIC_BASE_URL=/d' .env
+echo "MEDIA_BUCKET=NOMBRE_DEL_BUCKET" >> .env
+echo "MEDIA_PUBLIC_BASE_URL=https://cms.stuvvion.com/v2" >> .env
+grep -E '^(MEDIA_BUCKET|MEDIA_PUBLIC_BASE_URL)=' .env
+grep -c '^STUVGRAPH_ENCRYPTION_KEY=' .env
+```
+
+La última línea debe imprimir `1`.
+
+### C. Archivos del servidor [Mac], luego [Servidor]
+
+[Mac]:
+
+```bash
+cd ~/IdeaProjects/stuvvion-infra
+aws s3 sync servidor-app/ s3://stuvvion-db-backups-prod/bootstrap/servidor-app/ --delete --exclude '*.env'
+```
+
+[Servidor] (sigue como `ubuntu` en `/opt/stuvvion`):
+
+```bash
+cp docker-compose.yml docker-compose.yml.bak-$(date +%Y%m%d-%H%M)
+cp config/nginx.conf config/nginx.conf.bak-$(date +%Y%m%d-%H%M)
+aws s3 cp --recursive s3://stuvvion-db-backups-prod/bootstrap/servidor-app/ /opt/stuvvion/ --exclude '*.env'
+sed -i "s/your-domain\.com/stuvvion.com/g" config/nginx.conf
+chmod 750 scripts/*.sh
+docker compose exec nginx nginx -t && docker compose exec nginx nginx -s reload
+```
+
+### D. Nueva versión de graph-api
+
+Se publica con el tag de stuvgraph-api (el workflow despliega solo). Para forzarlo a mano [Servidor]:
+
+```bash
+/opt/stuvvion/scripts/deploy.sh graph-api <versión sin la v, p. ej. 0.2.0>
+docker compose ps graph-api
+docker compose logs --tail=80 graph-api | grep -Ei 'error|migrat|started'
+```
+
+Debe verse `Successfully applied 3 migrations` (V2 webhooks, V3 medios y V4 compatibilidad) y el contenedor `healthy`.
+
+### E. Comprobación [Mac]
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' https://cms.stuvvion.com/v2/api/v1/media
+curl -s -o /dev/null -w '%{http_code}\n' https://cms.stuvvion.com/v2/api/v1/webhooks/events
+```
+
+Ambas deben devolver `401` (piden credencial): significa que las rutas existen. Un `503` en medios indica que
+`MEDIA_BUCKET` no llegó al contenedor (`docker compose up -d --no-deps graph-api` tras corregir `.env`).
+
+**Rollback:** `/opt/stuvvion/scripts/deploy.sh graph-api <tag-anterior>`. Las tablas nuevas no molestan a la versión
+anterior. El bucket tiene `prevent_destroy`: Terraform no lo borra.
+
+## Importar el contenido del CMS PHP a StuvGraph 2 [Servidor]
+
+Requiere la versión de stuvgraph-api con el importador desplegada (sección anterior). Solo **lee** la base `stuvgraph`
+del PHP y los archivos de `/opt/stuvvion/data/cms-storage`; el CMS PHP sigue funcionando igual. Se puede repetir las
+veces que haga falta: actualiza lo ya importado en lugar de duplicarlo. No envía webhooks.
+
+### 1. Respaldo de la base nueva
+
+```bash
+sudo -iu ubuntu
+cd /opt/stuvvion
+docker compose exec -T postgres pg_dump -U postgres -Fc stuvgraph_api > /opt/stuvvion/backups/stuvgraph_api-antes-import-$(date +%Y%m%d-%H%M).dump
+ls -lh /opt/stuvvion/backups/ | tail -3
+```
+
+Si `/opt/stuvvion/backups` no existe, créalo antes con `mkdir -p /opt/stuvvion/backups`.
+
+### 2. Simulacro (no escribe nada)
+
+```bash
+export LEGACY_DB_PASSWORD="$(grep '^CMS_DB_PASSWORD=' .env | tail -1 | cut -d= -f2-)"
+docker compose --profile stuvgraph2 run --rm --no-deps -e STUVGRAPH_IMPORT_ENABLED=true -e IMPORT_DRY_RUN=true -e LEGACY_DB_PASSWORD -v /opt/stuvvion/data/cms-storage:/legacy-storage:ro graph-api 2>&1 | tee /tmp/import-simulacro.txt
+sed -n '/INFORME DE IMPORTACIÓN/,$p' /tmp/import-simulacro.txt
+```
+
+El informe lista cada equipo con lo que encontró (`source`). Si un equipo aparece con `skipped` porque no está vinculado
+a una organización de Management, busca su id:
+
+```bash
+docker compose exec -T postgres psql -U postgres -d management -c "SELECT id, slug, name FROM organizations.organization ORDER BY created_at;"
+```
+
+y en los pasos siguientes añade `-e IMPORT_DEFAULT_ORGANIZATION_ID=<id de la organización>` justo después de `-e LEGACY_DB_PASSWORD`.
+
+### 3. Importación real
+
+```bash
+docker compose --profile stuvgraph2 run --rm --no-deps -e STUVGRAPH_IMPORT_ENABLED=true -e LEGACY_DB_PASSWORD -v /opt/stuvvion/data/cms-storage:/legacy-storage:ro graph-api 2>&1 | tee /tmp/import-real.txt
+echo "Código de salida: ${PIPESTATUS[0]}"
+sed -n '/INFORME DE IMPORTACIÓN/,$p' /tmp/import-real.txt
+unset LEGACY_DB_PASSWORD
+```
+
+- `Código de salida: 0`: todo cuadra (`imported` igual a `source` en cada equipo).
+- `Código de salida: 3`: se importó, pero hay diferencias o equipos omitidos. Envíame la parte del informe
+  (`sed -n '/INFORME DE IMPORTACIÓN/,$p' /tmp/import-real.txt`): no contiene secretos, solo conteos y avisos.
+- `Código de salida: 1`: falló antes de terminar; envíame `grep -iE 'error|exception' /tmp/import-real.txt | head -20`.
+
+### 4. Comprobación [Mac]
+
+Con una clave API del sitio (la misma que usa hoy contra el PHP) y un slug de un post que exista:
+
+```bash
+curl -s -H "Authorization: Bearer <tu clave cms_live_...>" https://cms.stuvvion.com/v2/api/v1/entries/post/<slug> | head -c 600; echo
+```
+
+Debe devolver el post con `values.title` y `values.sections`.
+
+**Volver atrás:** la importación no toca el PHP. Para deshacerla en la base nueva:
+`docker compose exec -T postgres pg_restore -U postgres -d stuvgraph_api --clean --if-exists < /opt/stuvvion/backups/<archivo del paso 1>`.
