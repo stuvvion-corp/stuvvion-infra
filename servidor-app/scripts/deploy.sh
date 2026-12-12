@@ -7,7 +7,7 @@ SVC="${1:?usage: deploy.sh <management-api|commerce-api|cms|graph-api|manager-we
 case "$SVC" in
   management-api) VAR=MANAGEMENT_TAG;   EXTRA="";;
   commerce-api)   VAR=COMMERCE_TAG;     EXTRA="";;
-  cms)            VAR=CMS_TAG;          EXTRA="cms-queue";;
+  cms)            VAR=CMS_TAG;          EXTRA="cms-queue cms-scheduler";;
   graph-api)      VAR=GRAPH_TAG;        EXTRA="";;
   manager-web)    VAR=MANAGER_WEB_TAG;  EXTRA="";;
   *) echo "unknown service: $SVC"; exit 2;;

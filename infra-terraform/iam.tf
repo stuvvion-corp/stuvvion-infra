@@ -87,7 +87,7 @@ data "aws_iam_policy_document" "gh_assume" {
     condition {
       test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = [for r in var.github_repositories : "repo:${r}:ref:refs/tags/v*"]
+      values   = [for r, id in var.github_repositories : "repo:${split("/", r)[0]}@${var.github_owner_id}/${split("/", r)[1]}@${id}:ref:refs/tags/v*"]
     }
   }
 }

@@ -1,18 +1,25 @@
 # Copy to terraform.tfvars (git-ignored). No secrets belong here.
-budget_alert_email  = "ops@your-domain.com"
-backup_bucket_name  = "stuvvion-db-backups-CHANGE-ME" # must be globally unique
-github_repositories = [
-  "your-org/stuvvion-infra",
-  "your-org/management",
-  "your-org/stuvcommerce",
-  "your-org/stuvgraph-cms",
-  "your-org/stuvgraph-api",
-  "your-org/einvoicing",
-  "your-org/stuverp",
-  "your-org/manager",
-]
+budget_alert_email = "ops@your-domain.com"
+backup_bucket_name = "stuvvion-db-backups-CHANGE-ME" # must be globally unique
+
+# GitHub OIDC uses immutable subjects: repo:<org>@<org ID>/<repo>@<repo ID>:ref:refs/tags/v*
+# (default for repositories created after 2026-07-15). Get the IDs with:
+#   gh api orgs/<org> --jq .id
+#   gh api repos/<org>/<repo> --jq .id
+github_owner_id = "<org ID>"
+github_repositories = {
+  "your-org/stuvvion-infra" = "<repo ID>"
+  "your-org/management"     = "<repo ID>"
+  "your-org/stuvcommerce"   = "<repo ID>"
+  "your-org/stuvgraph-cms"  = "<repo ID>"
+  "your-org/stuvgraph-api"  = "<repo ID>"
+  "your-org/einvoicing"     = "<repo ID>"
+  "your-org/stuverp"        = "<repo ID>"
+  "your-org/manager"        = "<repo ID>"
+}
+
 # Phase 1 (default): one t4g.large with everything.
-enable_db_node = false
+enable_db_node    = false
 app_instance_type = "t4g.large"
 # Pricing: buy the EC2 Instance Savings Plan (t4g family, 3 years, no upfront) in the AWS console. Terraform cannot buy it.
-# Phase 2: enable_db_node = true and app_instance_type = "t4g.medium", then follow MIGRACION_UN_SERVIDOR_A_DOS_NODOS.md.
+# Phase 2: enable_db_node = true and app_instance_type = "t4g.medium", then follow docs/MIGRACION_UN_SERVIDOR_A_DOS_NODOS.md.

@@ -3,7 +3,7 @@
 # Two modes, chosen ONLY in .env with COMPOSE_PROFILES:
 #   COMPOSE_PROFILES=single-node  → one server: PostgreSQL 17 and Uptime Kuma run here too (DB_HOST=postgres).
 #   COMPOSE_PROFILES=             → two servers: PostgreSQL lives on the DB node (DB_HOST=<db private IP>).
-# Memory limits (apps): 2560 MB (incl. graph-api 512 MB); with single-node add 1600 MB (PostgreSQL + Kuma) → 4160 MB + ~400 MB OS on 8 GB.
+# Memory limits (apps): 2912 MB (incl. graph-api 512 MB); with single-node add 1600 MB (PostgreSQL + Kuma) → 4512 MB + ~400 MB OS on 8 GB.
 name: stuvvion-app
 
 x-hardening: &hardening
@@ -12,6 +12,30 @@ x-hardening: &hardening
   logging:
     driver: json-file
     options: { max-size: "10m", max-file: "3" }
+
+# Shared by cms, cms-queue and cms-scheduler (same image, same settings).
+x-cms-env: &cms-env
+  APP_ENV: production
+  APP_KEY: ${CMS_APP_KEY:?}
+  APP_URL: ${CMS_APP_URL:?}
+  LOG_CHANNEL: stderr
+  DB_CONNECTION: pgsql
+  DB_HOST: ${DB_HOST:?}
+  DB_PORT: "5432"
+  DB_DATABASE: stuvgraph
+  DB_USERNAME: stuvgraph_app
+  DB_PASSWORD: ${CMS_DB_PASSWORD:?}
+  CACHE_STORE: redis
+  QUEUE_CONNECTION: redis
+  REDIS_HOST: redis-apps
+  REDIS_PASSWORD: ${REDIS_APPS_PASSWORD:?}
+  TENANCY_ENABLED: "false"
+  # Management (service account `stuvvion-stuvgraph`, app_key stuvgraph). Empty secret = integration off (no SSO, entitlements or usage reports).
+  MANAGEMENT_API_URL: http://management-api:8080
+  MANAGEMENT_TOKEN_URL: http://management-api:8080/api/v1/oauth/token
+  MANAGEMENT_APP_KEY: stuvgraph
+  MANAGEMENT_CLIENT_ID: ${CMS_MANAGEMENT_CLIENT_ID:-stuvvion-stuvgraph}
+  MANAGEMENT_CLIENT_SECRET: ${CMS_MANAGEMENT_CLIENT_SECRET:-}
 
 services:
   nginx:
@@ -107,7 +131,7 @@ services:
       CORS_ALLOWED_ORIGINS: ${COMMERCE_CORS_ALLOWED_ORIGINS:?}
       METRICS_USER: prometheus
       METRICS_PASSWORD: ${METRICS_PASSWORD:?}
-      PAYMENTS_GATEWAY: ${PAYMENTS_GATEWAY:-stub}
+      PAYMENTS_GATEWAY: ${PAYMENTS_GATEWAY:-sandbox}
       MANAGEMENT_API_URL: ${MANAGEMENT_API_URL:?}
       MANAGEMENT_JWKS_URI: ${MANAGEMENT_JWKS_URI:?}
       MANAGEMENT_TOKEN_URL: ${MANAGEMENT_TOKEN_URL:?}
@@ -125,28 +149,20 @@ services:
       start_period: 90s
     deploy: { resources: { limits: { cpus: "0.60", memory: 512M }, reservations: { memory: 320M } } }
 
+  # StuvGraph CMS: ONE image (Nginx + PHP-FPM, HTTP 8080). The same tag runs the web, the queue and the scheduler.
+  # Only `cms` runs migrations, storage:link and caches at start (AUTORUN_ENABLED=true).
   cms:
     <<: *hardening
     image: ${ECR_REGISTRY:?}/stuvvion/stuvgraph-cms:${CMS_TAG:?}
     environment:
-      APP_ENV: production
+      <<: *cms-env
       APP_DEBUG: "false"
-      APP_KEY: ${CMS_APP_KEY:?}
-      APP_URL: ${CMS_APP_URL:?}
-      DB_CONNECTION: pgsql
-      DB_HOST: ${DB_HOST:?}
-      DB_PORT: "5432"
-      DB_DATABASE: stuvgraph
-      DB_USERNAME: stuvgraph_app
-      DB_PASSWORD: ${CMS_DB_PASSWORD:?}
-      CACHE_STORE: redis
-      QUEUE_CONNECTION: redis
       SESSION_DRIVER: redis
-      REDIS_HOST: redis-apps
-      REDIS_PASSWORD: ${REDIS_APPS_PASSWORD:?}
-      TENANCY_ENABLED: "false"
+      SESSION_SECURE_COOKIE: "true"
       LIGHTHOUSE_SECURITY_DISABLE_INTROSPECTION: "true"
       AUTORUN_ENABLED: "true"
+      AUTORUN_LARAVEL_ROUTE_CACHE: "false"   # route:cache was optional in the previous image; keep the start from failing on it
+    volumes: ["/opt/stuvvion/data/cms-storage:/var/www/html/storage/app"]   # uploads/media survive redeploys (owner uid 82)
     depends_on:
       redis-apps: { condition: service_healthy }
       postgres: { condition: service_healthy, required: false }   # only when COMPOSE_PROFILES=single-node
@@ -155,30 +171,41 @@ services:
       interval: 30s
       timeout: 5s
       retries: 5
-      start_period: 60s
-    deploy: { resources: { limits: { cpus: "0.60", memory: 320M }, reservations: { memory: 192M } } }
+      start_period: 90s
+    deploy: { resources: { limits: { cpus: "0.60", memory: 512M }, reservations: { memory: 256M } } }
 
   cms-queue:
     <<: *hardening
     image: ${ECR_REGISTRY:?}/stuvvion/stuvgraph-cms:${CMS_TAG:?}
-    command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--max-time=3600"]
+    command: ["php", "/var/www/html/artisan", "queue:work", "--sleep=3", "--tries=3", "--max-time=3600"]
+    stop_signal: SIGTERM
     environment:
-      APP_ENV: production
-      APP_KEY: ${CMS_APP_KEY:?}
-      DB_CONNECTION: pgsql
-      DB_HOST: ${DB_HOST:?}
-      DB_PORT: "5432"
-      DB_DATABASE: stuvgraph
-      DB_USERNAME: stuvgraph_app
-      DB_PASSWORD: ${CMS_DB_PASSWORD:?}
-      CACHE_STORE: redis
-      QUEUE_CONNECTION: redis
-      REDIS_HOST: redis-apps
-      REDIS_PASSWORD: ${REDIS_APPS_PASSWORD:?}
+      <<: *cms-env
       AUTORUN_ENABLED: "false"
+    volumes: ["/opt/stuvvion/data/cms-storage:/var/www/html/storage/app"]
     depends_on:
       cms: { condition: service_healthy }
-    deploy: { resources: { limits: { cpus: "0.25", memory: 160M } } }
+    healthcheck:
+      test: ["CMD", "healthcheck-queue"]
+      start_period: 20s
+    deploy: { resources: { limits: { cpus: "0.25", memory: 192M } } }
+
+  # Scheduled tasks: management:report-usage, management:sync-entitlements, observability:*, model:prune, seo:*.
+  cms-scheduler:
+    <<: *hardening
+    image: ${ECR_REGISTRY:?}/stuvvion/stuvgraph-cms:${CMS_TAG:?}
+    command: ["php", "/var/www/html/artisan", "schedule:work"]
+    stop_signal: SIGTERM
+    environment:
+      <<: *cms-env
+      AUTORUN_ENABLED: "false"
+    volumes: ["/opt/stuvvion/data/cms-storage:/var/www/html/storage/app"]
+    depends_on:
+      cms: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "healthcheck-schedule"]
+      start_period: 20s
+    deploy: { resources: { limits: { cpus: "0.15", memory: 128M } } }
 
   # StuvGraph 2 (stuvgraph-api, Spring Boot WebFlux + Bedrock). Convive con `cms` (Laravel) hasta el corte:
   # Nginx lo publica en https://cms.<dominio>/v2/ . Bedrock usa el rol IAM de la instancia (sin claves).

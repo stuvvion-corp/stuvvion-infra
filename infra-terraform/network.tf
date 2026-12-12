@@ -1,5 +1,4 @@
 # One VPC, two public subnets (no NAT Gateway: ~$33/month saved). Ports are closed by Security Groups, not by routing.
-data "aws_availability_zones" "az" { state = "available" }
 
 resource "aws_vpc" "main" {
   cidr_block           = var.vpc_cidr
@@ -16,7 +15,7 @@ resource "aws_internet_gateway" "main" {
 resource "aws_subnet" "app" {
   vpc_id                  = aws_vpc.main.id
   cidr_block              = var.app_subnet_cidr
-  availability_zone       = data.aws_availability_zones.az.names[0]
+  availability_zone       = var.availability_zone
   map_public_ip_on_launch = false
   tags                    = { Name = "${var.project}-app-subnet" }
 }
@@ -24,7 +23,7 @@ resource "aws_subnet" "app" {
 resource "aws_subnet" "db" {
   vpc_id                  = aws_vpc.main.id
   cidr_block              = var.db_subnet_cidr
-  availability_zone       = data.aws_availability_zones.az.names[0]
+  availability_zone       = var.availability_zone
   map_public_ip_on_launch = false
   tags                    = { Name = "${var.project}-db-subnet" }
 }
