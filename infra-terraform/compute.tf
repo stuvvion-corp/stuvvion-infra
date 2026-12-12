@@ -14,7 +14,7 @@ resource "aws_instance" "app" {
   monitoring             = false
   metadata_options {
     http_tokens                 = "required"
-    http_put_response_hop_limit = 2
+    http_put_response_hop_limit = 1 # containers cannot reach IMDS (no node-role credentials inside Docker)
   }
   root_block_device {
     volume_type = "gp3"
@@ -22,7 +22,12 @@ resource "aws_instance" "app" {
     encrypted   = true
   }
   tags = { Name = "${var.project}-app" }
-  lifecycle { ignore_changes = [ami, user_data] }
+  # prevent_destroy: in phase 1 PostgreSQL lives on this root volume. Terraform refuses any plan that would
+  # destroy or replace this instance; remove the flag consciously only after a verified backup.
+  lifecycle {
+    ignore_changes  = [ami, user_data]
+    prevent_destroy = true
+  }
   depends_on = [aws_s3_object.setup_script]
 }
 
@@ -50,7 +55,7 @@ resource "aws_instance" "db" {
   monitoring             = false
   metadata_options {
     http_tokens                 = "required"
-    http_put_response_hop_limit = 2
+    http_put_response_hop_limit = 1 # containers cannot reach IMDS (no node-role credentials inside Docker)
   }
   root_block_device {
     volume_type = "gp3"

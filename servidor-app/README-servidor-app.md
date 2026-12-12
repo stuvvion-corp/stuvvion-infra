@@ -45,7 +45,7 @@ free -h && vmstat 1 10                                         # swap sin uso so
 |---|---|
 | Desplegar una app | `./scripts/deploy.sh management-api <tag>` (o `commerce-api`, `cms`) |
 | Revertir | `./scripts/deploy.sh <servicio> <tag-anterior>` (migraciones Flyway aditivas) |
-| Pasar a fase 2 | `MIGRACION_UN_SERVIDOR_A_DOS_NODOS.md` |
+| Pasar a fase 2 | `docs/MIGRACION_UN_SERVIDOR_A_DOS_NODOS.md` |
 
 ## Notas
 

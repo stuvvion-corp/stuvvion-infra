@@ -2,7 +2,7 @@
 
 Este nodo **no existe en la fase 1**. Terraform lo crea cuando `enable_db_node = true`. Cuando existe, ejecuta **PostgreSQL 17** con tres bases (`management`, `stuvcommerce`, `stuvgraph`) y **Uptime Kuma**. Solo acepta 5432 desde el nodo APP.
 
-Para migrar desde la fase 1 sigue primero `MIGRACION_UN_SERVIDOR_A_DOS_NODOS.md`.
+Para migrar desde la fase 1 sigue primero `docs/MIGRACION_UN_SERVIDOR_A_DOS_NODOS.md`.
 
 | Archivo | Destino |
 |---|---|
