@@ -81,23 +81,20 @@ aws ecr describe-repositories --repository-names stuvvion/stuvgraph-api --region
 El segundo comando debe imprimir `360992044542.dkr.ecr.us-east-1.amazonaws.com/stuvvion/stuvgraph-api`.
 Guarda el valor de `github_deploy_role_arn` para el paso 5.
 
-## 4. Habilitar los modelos en Amazon Bedrock (consola, una sola vez)
+## 4. Comprobar los modelos de Amazon Bedrock (una sola vez)
 
-1. Entra a la consola de AWS en la región **us-east-1 (N. Virginia)**.
-2. Abre **Amazon Bedrock → Model catalog**.
-3. Busca **Claude Sonnet 5.5** (Anthropic) y ábrelo. Si muestra el formulario de caso de uso de Anthropic
-   (*Submit use case details*), complétalo y envíalo. Es una sola vez por cuenta.
-4. Busca **Titan Text Embeddings V2** (Amazon) y comprueba que aparece como disponible.
+El modelo de texto por defecto es **Amazon Nova Lite** (barato y sin formulario de Anthropic; la cuenta no tiene
+acceso a modelos de Anthropic). Los embeddings son **Titan Text Embeddings V2**. Ambos son modelos de Amazon y no
+requieren solicitud de acceso.
 
 Prueba **[Mac]** con tu usuario administrador (cuesta una fracción de centavo):
 
 ```bash
-aws bedrock-runtime converse --region us-east-1 --model-id us.anthropic.claude-sonnet-5-5 --messages '[{"role":"user","content":[{"text":"Responde solo: ok"}]}]' --query 'output.message.content[0].text' --output text
+aws bedrock-runtime converse --region us-east-1 --model-id us.amazon.nova-lite-v1:0 --messages '[{"role":"user","content":[{"text":"Responde solo: ok"}]}]' --query 'output.message.content[0].text' --output text
 ```
 
-Debe imprimir `ok`. Hazla con tu usuario administrador: la primera invocación de un modelo de Anthropic con un usuario
-que tiene permisos de AWS Marketplace es la que deja el modelo habilitado para toda la cuenta; el rol del servidor no
-tiene esos permisos a propósito. Si devuelve `AccessDeniedException` hablando de *model access* o *use case*, falta el punto 3.
+Debe imprimir `ok`. Si devuelve `AccessDeniedException`, abre **Amazon Bedrock → Model catalog** en us-east-1,
+busca **Nova Lite** y comprueba que aparece como disponible.
 
 ## 5. Variables del repositorio `stuvgraph-api` en GitHub [Mac]
 
@@ -342,3 +339,104 @@ read -rs KEY && curl -s -H "Authorization: Bearer $KEY" https://cms.stuvvion.com
 Cuando PostgreSQL pase al nodo DB (`docs/MIGRACION_UN_SERVIDOR_A_DOS_NODOS.md`), `servidor-db/docker-compose.yml`
 debe usar la misma imagen con pgvector (`servidor-app/postgres/Dockerfile`) y el `.env` del nodo DB debe incluir
 `stuvgraph_api` en `BACKUP_DATABASES`. Ese cambio aún **no** está hecho en `servidor-db/`.
+
+## Actualización: webhooks y medios (fase 3 de la migración)
+
+Requiere: PR de stuvvion-infra con el bucket de medios fusionado y la versión de stuvgraph-api con webhooks y medios
+publicada (tag). Orden: Terraform → `.env` → archivos → imagen.
+
+### A. Terraform [Mac]
+
+```bash
+cd ~/IdeaProjects/stuvvion-infra && git checkout main && git pull
+cd infra-terraform
+terraform plan -out=media.tfplan
+```
+
+El plan debe **crear** solo: `aws_s3_bucket.media` y sus 7 recursos asociados (`ownership_controls`,
+`public_access_block`, `server_side_encryption_configuration`, `versioning`, `lifecycle_configuration`,
+`cors_configuration`, `policy`) y `aws_iam_role_policy.s3_media`. Si además cambia `aws_iam_role_policy.bedrock_invoke`
+es porque `terraform.tfvars` no fija el modelo de chat y pasa al valor por defecto Nova Lite (es lo esperado).
+No debe **destruir** nada. Si todo cuadra:
+
+```bash
+terraform apply media.tfplan
+terraform output -raw media_bucket
+```
+
+Copia el nombre del bucket que imprime la última línea (no es un secreto).
+
+### B. Variables nuevas en `.env` [Servidor]
+
+```bash
+sudo -iu ubuntu
+cd /opt/stuvvion
+cp .env .env.bak-$(date +%Y%m%d-%H%M)
+grep -c '^STUVGRAPH_ENCRYPTION_KEY=' .env
+```
+
+Si el último comando imprime `0`, genera la clave en el servidor (no se muestra en pantalla):
+
+```bash
+echo "STUVGRAPH_ENCRYPTION_KEY=$(openssl rand -base64 32)" >> .env
+```
+
+Si el servidor ya usa secretos en SSM (existe `/opt/stuvvion/config.env`), la clave va a Parameter Store como
+`STUVGRAPH_ENCRYPTION_KEY` (SecureString) en lugar de `.env`, y `MEDIA_*` van en `config.env`.
+Si imprime `1`, **no la regeneres**: los secretos de webhooks ya cifrados dejarían de poder leerse.
+Después añade el bucket (sustituye `NOMBRE_DEL_BUCKET` por la salida de `terraform output -raw media_bucket`):
+
+```bash
+sed -i '/^MEDIA_BUCKET=/d;/^MEDIA_PUBLIC_BASE_URL=/d' .env
+echo "MEDIA_BUCKET=NOMBRE_DEL_BUCKET" >> .env
+echo "MEDIA_PUBLIC_BASE_URL=https://cms.stuvvion.com/v2" >> .env
+grep -E '^(MEDIA_BUCKET|MEDIA_PUBLIC_BASE_URL)=' .env
+grep -c '^STUVGRAPH_ENCRYPTION_KEY=' .env
+```
+
+La última línea debe imprimir `1`.
+
+### C. Archivos del servidor [Mac], luego [Servidor]
+
+[Mac]:
+
+```bash
+cd ~/IdeaProjects/stuvvion-infra
+aws s3 sync servidor-app/ s3://stuvvion-db-backups-prod/bootstrap/servidor-app/ --delete --exclude '*.env'
+```
+
+[Servidor] (sigue como `ubuntu` en `/opt/stuvvion`):
+
+```bash
+cp docker-compose.yml docker-compose.yml.bak-$(date +%Y%m%d-%H%M)
+cp config/nginx.conf config/nginx.conf.bak-$(date +%Y%m%d-%H%M)
+aws s3 cp --recursive s3://stuvvion-db-backups-prod/bootstrap/servidor-app/ /opt/stuvvion/ --exclude '*.env'
+sed -i "s/your-domain\.com/stuvvion.com/g" config/nginx.conf
+chmod 750 scripts/*.sh
+docker compose exec nginx nginx -t && docker compose exec nginx nginx -s reload
+```
+
+### D. Nueva versión de graph-api
+
+Se publica con el tag de stuvgraph-api (el workflow despliega solo). Para forzarlo a mano [Servidor]:
+
+```bash
+/opt/stuvvion/scripts/deploy.sh graph-api <versión sin la v, p. ej. 0.2.0>
+docker compose ps graph-api
+docker compose logs --tail=80 graph-api | grep -Ei 'error|migrat|started'
+```
+
+Debe verse `Successfully applied 2 migrations` (V2 webhooks y V3 medios) y el contenedor `healthy`.
+
+### E. Comprobación [Mac]
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' https://cms.stuvvion.com/v2/api/v1/media
+curl -s -o /dev/null -w '%{http_code}\n' https://cms.stuvvion.com/v2/api/v1/webhooks/events
+```
+
+Ambas deben devolver `401` (piden credencial): significa que las rutas existen. Un `503` en medios indica que
+`MEDIA_BUCKET` no llegó al contenedor (`docker compose up -d --no-deps graph-api` tras corregir `.env`).
+
+**Rollback:** `/opt/stuvvion/scripts/deploy.sh graph-api <tag-anterior>`. Las tablas nuevas no molestan a la versión
+anterior. El bucket tiene `prevent_destroy`: Terraform no lo borra.

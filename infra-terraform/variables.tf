@@ -122,16 +122,17 @@ locals {
 }
 # ---- Amazon Bedrock (IA de StuvGraph 2) ---------------------------------------
 # El nodo APP invoca Bedrock con su rol IAM (sin claves). Solo estos modelos quedan permitidos.
-# Claude Sonnet 5.5 en us-east-1 solo se sirve por inferencia entre regiones (perfil "us."), que enruta a us-east-1, us-east-2 y us-west-2.
+# Por defecto Amazon Nova Lite (la cuenta no tiene acceso a modelos de Anthropic). Se sirve por inferencia
+# entre regiones (perfil "us."), que enruta a us-east-1, us-east-2 y us-west-2.
 variable "bedrock_chat_model_id" {
   type        = string
-  default     = "anthropic.claude-sonnet-5-5"
+  default     = "amazon.nova-lite-v1:0"
   description = "Id del modelo base de chat en Bedrock (sin prefijo de región)."
 }
 
 variable "bedrock_chat_inference_profile_id" {
   type        = string
-  default     = "us.anthropic.claude-sonnet-5-5"
+  default     = "us.amazon.nova-lite-v1:0"
   description = "Perfil de inferencia entre regiones que usa la app (AI_CHAT_MODEL)."
 }
 
@@ -145,4 +146,17 @@ variable "bedrock_embedding_model_id" {
   type        = string
   default     = "amazon.titan-embed-text-v2:0"
   description = "Modelo de embeddings (AI_EMBEDDING_MODEL). Cambiarlo obliga a re-indexar."
+}
+
+# ---- Medios de StuvGraph 2 (S3 privado) ----------------------------------------
+variable "media_bucket_name" {
+  type        = string
+  default     = ""
+  description = "Bucket S3 privado de medios. Vacío = <project>-media-<environment>-<account id> (único global)."
+}
+
+variable "media_cors_origins" {
+  type        = list(string)
+  default     = ["https://manager.stuvvion.com", "https://cms.stuvvion.com"]
+  description = "Orígenes del navegador que suben archivos directo a S3 con URLs prefirmadas (PUT)."
 }

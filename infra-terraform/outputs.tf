@@ -14,6 +14,7 @@ output "ecr_registry" { value = "${data.aws_caller_identity.me.account_id}.dkr.e
 output "ecr_repositories" { value = { for k, r in aws_ecr_repository.app : k => r.repository_url } }
 output "github_deploy_role_arn" { value = aws_iam_role.github_deploy.arn }
 output "backups_bucket" { value = aws_s3_bucket.backups.id }
+output "media_bucket" { value = aws_s3_bucket.media.id }
 output "dns_records_to_create" {
   value = {
     "api.<domain>      A" = aws_eip.app.public_ip
