@@ -440,3 +440,64 @@ Ambas deben devolver `401` (piden credencial): significa que las rutas existen. 
 
 **Rollback:** `/opt/stuvvion/scripts/deploy.sh graph-api <tag-anterior>`. Las tablas nuevas no molestan a la versión
 anterior. El bucket tiene `prevent_destroy`: Terraform no lo borra.
+
+## Importar el contenido del CMS PHP a StuvGraph 2 [Servidor]
+
+Requiere la versión de stuvgraph-api con el importador desplegada (sección anterior). Solo **lee** la base `stuvgraph`
+del PHP y los archivos de `/opt/stuvvion/data/cms-storage`; el CMS PHP sigue funcionando igual. Se puede repetir las
+veces que haga falta: actualiza lo ya importado en lugar de duplicarlo. No envía webhooks.
+
+### 1. Respaldo de la base nueva
+
+```bash
+sudo -iu ubuntu
+cd /opt/stuvvion
+docker compose exec -T postgres pg_dump -U postgres -Fc stuvgraph_api > /opt/stuvvion/backups/stuvgraph_api-antes-import-$(date +%Y%m%d-%H%M).dump
+ls -lh /opt/stuvvion/backups/ | tail -3
+```
+
+Si `/opt/stuvvion/backups` no existe, créalo antes con `mkdir -p /opt/stuvvion/backups`.
+
+### 2. Simulacro (no escribe nada)
+
+```bash
+export LEGACY_DB_PASSWORD="$(grep '^CMS_DB_PASSWORD=' .env | tail -1 | cut -d= -f2-)"
+docker compose --profile stuvgraph2 run --rm --no-deps -e STUVGRAPH_IMPORT_ENABLED=true -e IMPORT_DRY_RUN=true -e LEGACY_DB_PASSWORD -v /opt/stuvvion/data/cms-storage:/legacy-storage:ro graph-api 2>&1 | tee /tmp/import-simulacro.txt
+sed -n '/INFORME DE IMPORTACIÓN/,$p' /tmp/import-simulacro.txt
+```
+
+El informe lista cada equipo con lo que encontró (`source`). Si un equipo aparece con `skipped` porque no está vinculado
+a una organización de Management, busca su id:
+
+```bash
+docker compose exec -T postgres psql -U postgres -d management -c "SELECT id, slug, name FROM organizations.organization ORDER BY created_at;"
+```
+
+y en los pasos siguientes añade `-e IMPORT_DEFAULT_ORGANIZATION_ID=<id de la organización>` justo después de `-e LEGACY_DB_PASSWORD`.
+
+### 3. Importación real
+
+```bash
+docker compose --profile stuvgraph2 run --rm --no-deps -e STUVGRAPH_IMPORT_ENABLED=true -e LEGACY_DB_PASSWORD -v /opt/stuvvion/data/cms-storage:/legacy-storage:ro graph-api 2>&1 | tee /tmp/import-real.txt
+echo "Código de salida: ${PIPESTATUS[0]}"
+sed -n '/INFORME DE IMPORTACIÓN/,$p' /tmp/import-real.txt
+unset LEGACY_DB_PASSWORD
+```
+
+- `Código de salida: 0`: todo cuadra (`imported` igual a `source` en cada equipo).
+- `Código de salida: 3`: se importó, pero hay diferencias o equipos omitidos. Envíame la parte del informe
+  (`sed -n '/INFORME DE IMPORTACIÓN/,$p' /tmp/import-real.txt`): no contiene secretos, solo conteos y avisos.
+- `Código de salida: 1`: falló antes de terminar; envíame `grep -iE 'error|exception' /tmp/import-real.txt | head -20`.
+
+### 4. Comprobación [Mac]
+
+Con una clave API del sitio (la misma que usa hoy contra el PHP) y un slug de un post que exista:
+
+```bash
+curl -s -H "Authorization: Bearer <tu clave cms_live_...>" https://cms.stuvvion.com/v2/api/v1/entries/post/<slug> | head -c 600; echo
+```
+
+Debe devolver el post con `values.title` y `values.sections`.
+
+**Volver atrás:** la importación no toca el PHP. Para deshacerla en la base nueva:
+`docker compose exec -T postgres pg_restore -U postgres -d stuvgraph_api --clean --if-exists < /opt/stuvvion/backups/<archivo del paso 1>`.
