@@ -282,7 +282,7 @@ services:
     deploy: { resources: { limits: { cpus: "0.10", memory: 96M } } }
 
   # StuvGraph Studio (repo stuvvion-corp/stuvgraph-app, KMP como Manager): panel nuevo de StuvGraph 2.
-  # Bundle estático servido por nginx dentro de la imagen; Nginx lo publica en https://cms.<dominio>/studio/ .
+  # Bundle estático servido por nginx dentro de la imagen; Nginx lo publica en https://studio.<dominio>/ (multitenant por ruta: /{tenant}/…).
   # Mismo perfil opcional que graph-api: no entra en un `up -d` sin nombre hasta su primer despliegue sano.
   stuvgraph-app:
     <<: *hardening

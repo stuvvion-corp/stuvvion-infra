@@ -39,7 +39,7 @@ Datos fijos:
 | `stuvcommerce` | `stuvcommerce-api` | `commerce-api` | `shop.stuvvion.com` | 8081 (confirmado; falta ajustar compose y Nginx, E-27) |
 | `stuvgraph-cms` | `stuvgraph-cms` | `cms` y `cms-queue` | `cms.stuvvion.com` | por definir (E-32) |
 | `stuvgraph-api` (StuvGraph 2) | `stuvgraph-api` | `graph-api` | `cms.stuvvion.com/v2/` (convive con el CMS PHP) | 8080 |
-| `stuvgraph-app` (StuvGraph Studio, panel KMP) | `stuvgraph-app` | `stuvgraph-app` | `cms.stuvvion.com/studio/` | 8080 |
+| `stuvgraph-app` (StuvGraph Studio, panel KMP) | `stuvgraph-app` | `stuvgraph-app` | `studio.stuvvion.com/{tenant}` | 8080 |
 | `manager` | `manager-web` | `manager-web` | `manager.stuvvion.com` | 8080 |
 | `einvoicing` | `einvoicing-api` | aún no existe | — | — |
 | `stuverp` | `stuverp-api` | aún no existe | — | — |
@@ -70,7 +70,7 @@ El servicio que se pasa a `deploy.sh` debe estar en su lista: `management-api`, 
 
 ## 5. Primer despliegue (orden)
 
-Nginx no arranca hasta que los servicios de los que depende estén sanos: `management-api`, `commerce-api`, `cms` y `manager-web` (no de `graph-api` ni de `stuvgraph-app`, que son opcionales). Primer despliegue de `graph-api` y del panel `stuvgraph-app`: `servidor-app/STUVGRAPH-API-DESPLIEGUE.md`. Por eso el orden es:
+Nginx no arranca hasta que los servicios de los que depende estén sanos: `management-api`, `commerce-api`, `cms` y `manager-web` (no de `graph-api` ni de `stuvgraph-app`, que son opcionales). Primer despliegue de `graph-api`: `servidor-app/STUVGRAPH-API-DESPLIEGUE.md`; del panel en `studio.stuvvion.com`: `servidor-app/STUDIO-DESPLIEGUE.md`. Por eso el orden es:
 
 1. Infraestructura base arriba: PostgreSQL, Redis, Kuma (ya está).
 2. Desplegar cada backend y `manager-web` con su tag.
