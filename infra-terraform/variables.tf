@@ -158,6 +158,6 @@ variable "media_bucket_name" {
 
 variable "media_cors_origins" {
   type        = list(string)
-  default     = ["https://manager.stuvvion.com", "https://cms.stuvvion.com"]
+  default     = ["https://manager.stuvvion.com", "https://cms.stuvvion.com", "https://studio.stuvvion.com"]
   description = "Orígenes del navegador que suben archivos directo a S3 con URLs prefirmadas (PUT)."
 }

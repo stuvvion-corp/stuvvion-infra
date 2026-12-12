@@ -82,7 +82,7 @@ Cómo se usa:
 ### E-05 · DNS sin registros y un AAAA que no existía
 - **Síntoma:** `getent` devolvía una IPv6 para `shop`; `dig` contra resolvers públicos no devolvía nada.
 - **Causa:** los registros no existían. El AAAA venía de la caché del resolver local, no de la zona. Terraform no crea los registros DNS; solo los muestra en un output.
-- **Solución:** crear registros **A** (`api`, `shop`, `cms`, `manager`) hacia la IP elástica en IONOS. Sin AAAA.
+- **Solución:** crear registros **A** (`api`, `shop`, `cms`, `manager`, `studio`) hacia la IP elástica en IONOS. Sin AAAA.
 - **Prevención:** verificar contra el servidor autoritativo (`dig +short A <host> @ns1090.ui-dns.biz`) y contra `@1.1.1.1`. No fiarse de `getent`.
 
 ### E-06 · Post-hook de certbot falla al levantar Nginx
