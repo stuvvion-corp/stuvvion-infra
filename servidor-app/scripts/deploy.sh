@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # Pulls one tagged image from ECR and restarts that service with health gating.
-# Usage: deploy.sh <management-api|commerce-api|cms|graph-api|manager-web> <tag>    (CI calls it through SSM)
+# Usage: deploy.sh <management-api|commerce-api|cms|graph-api|stuvgraph-app|manager-web> <tag>    (CI calls it through SSM)
 set -euo pipefail
 cd /opt/stuvvion
-SVC="${1:?usage: deploy.sh <management-api|commerce-api|cms|graph-api|manager-web> <tag>}"; TAG="${2:?tag}"
+SVC="${1:?usage: deploy.sh <management-api|commerce-api|cms|graph-api|stuvgraph-app|manager-web> <tag>}"; TAG="${2:?tag}"
 case "$SVC" in
   management-api) VAR=MANAGEMENT_TAG;   EXTRA="";;
   commerce-api)   VAR=COMMERCE_TAG;     EXTRA="";;
   cms)            VAR=CMS_TAG;          EXTRA="cms-queue cms-scheduler";;
   graph-api)      VAR=GRAPH_TAG;        EXTRA="";;
+  stuvgraph-app)  VAR=STUVGRAPH_APP_TAG; EXTRA="";;
   manager-web)    VAR=MANAGER_WEB_TAG;  EXTRA="";;
   *) echo "unknown service: $SVC"; exit 2;;
 esac
@@ -19,10 +20,10 @@ render() { if [ "$ENVFILE" = config.env ]; then ./scripts/render-env.sh; fi; }
 grep -q "^${VAR}=" "$ENVFILE" || { echo "${VAR} is missing in /opt/stuvvion/${ENVFILE}: add the line ${VAR}=${TAG} first" >&2; exit 2; }
 sed -i "s/^${VAR}=.*/${VAR}=${TAG}/" "$ENVFILE"
 render
-# graph-api vive en el perfil opcional `stuvgraph2`: tras su primer despliegue sano se añade a COMPOSE_PROFILES
+# graph-api y stuvgraph-app viven en el perfil opcional `stuvgraph2`: tras su primer despliegue sano se añade a COMPOSE_PROFILES
 # para que un `docker compose up -d` sin nombre y `--remove-orphans` lo traten como parte del stack.
 enable_profile() {
-  [ "$SVC" = graph-api ] || return 0
+  case "$SVC" in graph-api|stuvgraph-app) ;; *) return 0;; esac
   grep -qE '^COMPOSE_PROFILES=.*stuvgraph2' "$ENVFILE" && return 0
   if grep -qE '^COMPOSE_PROFILES=.+' "$ENVFILE"; then sed -i 's/^COMPOSE_PROFILES=\(.*\)/COMPOSE_PROFILES=\1,stuvgraph2/' "$ENVFILE"
   elif grep -q '^COMPOSE_PROFILES=' "$ENVFILE"; then sed -i 's/^COMPOSE_PROFILES=.*/COMPOSE_PROFILES=stuvgraph2/' "$ENVFILE"

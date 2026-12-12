@@ -3,7 +3,7 @@
 # Two modes, chosen ONLY in .env with COMPOSE_PROFILES:
 #   COMPOSE_PROFILES=single-node  → one server: PostgreSQL 17 and Uptime Kuma run here too (DB_HOST=postgres).
 #   COMPOSE_PROFILES=             → two servers: PostgreSQL lives on the DB node (DB_HOST=<db private IP>).
-# Memory limits (apps): 2912 MB (incl. graph-api 512 MB); with single-node add 1600 MB (PostgreSQL + Kuma) → 4512 MB + ~400 MB OS on 8 GB.
+# Memory limits (apps): 2976 MB (incl. graph-api 512 MB and stuvgraph-app 64 MB); with single-node add 1600 MB (PostgreSQL + Kuma) → 4512 MB + ~400 MB OS on 8 GB.
 name: stuvvion-app
 
 x-hardening: &hardening
@@ -280,6 +280,21 @@ services:
       retries: 3
       start_period: 10s
     deploy: { resources: { limits: { cpus: "0.10", memory: 96M } } }
+
+  # StuvGraph Studio (repo stuvvion-corp/stuvgraph-app, KMP como Manager): panel nuevo de StuvGraph 2.
+  # Bundle estático servido por nginx dentro de la imagen; Nginx lo publica en https://cms.<dominio>/studio/ .
+  # Mismo perfil opcional que graph-api: no entra en un `up -d` sin nombre hasta su primer despliegue sano.
+  stuvgraph-app:
+    <<: *hardening
+    profiles: ["stuvgraph2"]
+    image: ${ECR_REGISTRY:?}/stuvvion/stuvgraph-app:${STUVGRAPH_APP_TAG:-0.0.0}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    deploy: { resources: { limits: { cpus: "0.10", memory: 64M } } }
 
   # Cache of Management: allkeys-lru (cache may be evicted safely).
   redis-mgmt:

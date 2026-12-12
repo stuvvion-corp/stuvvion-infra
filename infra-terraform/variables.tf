@@ -44,9 +44,10 @@ variable "app_repositories" {
   type = list(string)
   # management-api, stuvcommerce-api, stuvgraph-cms y stuvgraph-api coinciden con servidor-app/docker-compose.yml y los release.yml.
   # stuvgraph-api = StuvGraph 2 (Spring Boot WebFlux, repo stuvvion-corp/stuvgraph-api); convive con stuvgraph-cms hasta el corte.
+  # stuvgraph-app = StuvGraph Studio, panel web KMP de StuvGraph 2 (repo stuvvion-corp/stuvgraph-app), en cms.<dominio>/studio/.
   # einvoicing-api, stuverp-api y manager-api aún no tienen servicio en compose: pendiente.
   # stuvvion-infra no genera imagen, por eso no aparece aquí.
-  default     = ["management-api", "stuvcommerce-api", "stuvgraph-cms", "stuvgraph-api", "einvoicing-api", "stuverp-api", "manager-web"]
+  default     = ["management-api", "stuvcommerce-api", "stuvgraph-cms", "stuvgraph-api", "einvoicing-api", "stuverp-api", "manager-web", "stuvgraph-app"]
   description = "ECR repositories (one per deployable image). Must match compose image names and workflow IMAGE values."
 }
 

@@ -39,14 +39,15 @@ Datos fijos:
 | `stuvcommerce` | `stuvcommerce-api` | `commerce-api` | `shop.stuvvion.com` | 8081 (confirmado; falta ajustar compose y Nginx, E-27) |
 | `stuvgraph-cms` | `stuvgraph-cms` | `cms` y `cms-queue` | `cms.stuvvion.com` | por definir (E-32) |
 | `stuvgraph-api` (StuvGraph 2) | `stuvgraph-api` | `graph-api` | `cms.stuvvion.com/v2/` (convive con el CMS PHP) | 8080 |
+| `stuvgraph-app` (StuvGraph Studio, panel KMP) | `stuvgraph-app` | `stuvgraph-app` | `cms.stuvvion.com/studio/` | 8080 |
 | `manager` | `manager-web` | `manager-web` | `manager.stuvvion.com` | 8080 |
 | `einvoicing` | `einvoicing-api` | aún no existe | — | — |
 | `stuverp` | `stuverp-api` | aún no existe | — | — |
 | `stuvvion-infra` | no genera imagen | — | — | — |
 
-Fuera del servidor: el sitio público (`website`, apex y `www`) no está en este servidor. Su destino no está decidido. Las apps móviles (Android e iOS, dentro del repo `manager`) se publican en las tiendas y no usan este despliegue.
+Fuera del servidor: el sitio público (`website`, apex y `www`) no está en este servidor. Su destino no está decidido. Las apps móviles (Android e iOS, dentro de los repos `manager` y `stuvgraph-app`) se publican en las tiendas y no usan este despliegue.
 
-Cada servicio del compose tiene una variable de tag en `/opt/stuvvion/.env`: `MANAGEMENT_TAG`, `COMMERCE_TAG`, `CMS_TAG`, `GRAPH_TAG`, `MANAGER_WEB_TAG`. La actualiza `deploy.sh`. No se editan a mano.
+Cada servicio del compose tiene una variable de tag en `/opt/stuvvion/.env`: `MANAGEMENT_TAG`, `COMMERCE_TAG`, `CMS_TAG`, `GRAPH_TAG`, `STUVGRAPH_APP_TAG`, `MANAGER_WEB_TAG`. La actualiza `deploy.sh`. No se editan a mano.
 
 ## 3. Convenciones
 
@@ -65,11 +66,11 @@ Cada servicio del compose tiene una variable de tag en `/opt/stuvvion/.env`: `MA
 4. `deploy.sh` hace login en ECR, actualiza el tag en `.env`, descarga la imagen, levanta solo ese servicio y espera hasta 5 minutos a que quede `healthy`.
 5. Si no queda sano, el script falla y el workflow queda en rojo.
 
-El servicio que se pasa a `deploy.sh` debe estar en su lista: `management-api`, `commerce-api`, `cms`, `graph-api`, `manager-web`. Un servicio nuevo se agrega ahí (sección 6).
+El servicio que se pasa a `deploy.sh` debe estar en su lista: `management-api`, `commerce-api`, `cms`, `graph-api`, `stuvgraph-app`, `manager-web`. Un servicio nuevo se agrega ahí (sección 6).
 
 ## 5. Primer despliegue (orden)
 
-Nginx no arranca hasta que los servicios de los que depende estén sanos: `management-api`, `commerce-api`, `cms` y `manager-web` (no de `graph-api`, que es opcional). Primer despliegue de `graph-api`: `servidor-app/STUVGRAPH-API-DESPLIEGUE.md`. Por eso el orden es:
+Nginx no arranca hasta que los servicios de los que depende estén sanos: `management-api`, `commerce-api`, `cms` y `manager-web` (no de `graph-api` ni de `stuvgraph-app`, que son opcionales). Primer despliegue de `graph-api` y del panel `stuvgraph-app`: `servidor-app/STUVGRAPH-API-DESPLIEGUE.md`. Por eso el orden es:
 
 1. Infraestructura base arriba: PostgreSQL, Redis, Kuma (ya está).
 2. Desplegar cada backend y `manager-web` con su tag.
