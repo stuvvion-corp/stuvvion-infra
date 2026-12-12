@@ -40,6 +40,9 @@ SMTP_HOST=dummy-smtp.local
 SMTP_PORT=587
 SMTP_USERNAME=dummy-user
 SMTP_PASSWORD=dummy-pass
+MAIL_PROVIDER=disabled
+RESEND_API_KEY=
+CREDENTIALS_ENCRYPTION_KEY=$(gen_sec)
 PAYMENTS_ENABLED=false
 PAYMENTS_DEFAULT_PROVIDER=stub
 PAYMENTS_SUCCESS_URL=https://manager.stuvvion.com/portal/billing?status=success
