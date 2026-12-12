@@ -102,6 +102,12 @@ services:
       NUVEI_MERCHANT_ID: ${NUVEI_MERCHANT_ID:-}
       NUVEI_MERCHANT_SITE_ID: ${NUVEI_MERCHANT_SITE_ID:-}
       NUVEI_SECRET_KEY: ${NUVEI_SECRET_KEY:-}
+      # Outbound email (management >= mail module): bootstrap only. Once saved in Manager > Credenciales, the saved value wins.
+      # MAIL_PROVIDER: resend | smtp | disabled. Empty: Resend API if RESEND_API_KEY is set, otherwise SMTP.
+      MAIL_PROVIDER: ${MAIL_PROVIDER:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      # Master key (32 bytes base64) for the credentials saved from Manager. Empty: derived from ADMIN_MFA_ENCRYPTION_KEY.
+      CREDENTIALS_ENCRYPTION_KEY: ${CREDENTIALS_ENCRYPTION_KEY:-}
     depends_on:
       redis-mgmt: { condition: service_healthy }
       postgres: { condition: service_healthy, required: false }   # only when COMPOSE_PROFILES=single-node
