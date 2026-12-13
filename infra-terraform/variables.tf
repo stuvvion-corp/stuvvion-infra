@@ -125,16 +125,10 @@ locals {
 # El nodo APP invoca Bedrock con su rol IAM (sin claves). Solo estos modelos quedan permitidos.
 # Por defecto Amazon Nova Micro (solo texto, el más barato; Nova Lite si se necesita visión) (la cuenta no tiene acceso a modelos de Anthropic). Se sirve por inferencia
 # entre regiones (perfil "us."), que enruta a us-east-1, us-east-2 y us-west-2.
-variable "bedrock_chat_model_id" {
-  type        = string
-  default     = "amazon.nova-micro-v1:0"
-  description = "Id del modelo base de chat en Bedrock (sin prefijo de región)."
-}
-
-variable "bedrock_chat_inference_profile_id" {
-  type        = string
-  default     = "us.amazon.nova-micro-v1:0"
-  description = "Perfil de inferencia entre regiones que usa la app (AI_CHAT_MODEL)."
+variable "bedrock_model_ids" {
+  type        = list(string)
+  default     = ["amazon.nova-micro-v1:0", "amazon.nova-lite-v1:0"]
+  description = "Modelos base de Bedrock que la app puede invocar. Micro = texto (AI_CHAT_MODEL, barato). Lite = visión (AI_VISION_MODEL), limitado por la API."
 }
 
 variable "bedrock_chat_regions" {

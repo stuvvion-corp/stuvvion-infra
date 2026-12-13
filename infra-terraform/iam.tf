@@ -45,8 +45,8 @@ data "aws_iam_policy_document" "bedrock_invoke" {
   statement {
     actions = ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"]
     resources = concat(
-      ["arn:aws:bedrock:us-east-1:${data.aws_caller_identity.me.account_id}:inference-profile/${var.bedrock_chat_inference_profile_id}"],
-      [for r in var.bedrock_chat_regions : "arn:aws:bedrock:${r}::foundation-model/${var.bedrock_chat_model_id}"],
+      [for m in var.bedrock_model_ids : "arn:aws:bedrock:us-east-1:${data.aws_caller_identity.me.account_id}:inference-profile/us.${m}"],
+      flatten([for m in var.bedrock_model_ids : [for r in var.bedrock_chat_regions : "arn:aws:bedrock:${r}::foundation-model/${m}"]]),
       ["arn:aws:bedrock:us-east-1::foundation-model/${var.bedrock_embedding_model_id}"],
     )
   }
