@@ -258,6 +258,8 @@ services:
       TENANT_JWT_ISSUER: ${TENANT_JWT_ISSUER:?}
       AWS_REGION: us-east-1
       AI_CHAT_MODEL: ${AI_CHAT_MODEL:-us.amazon.nova-micro-v1:0}
+      AI_VISION_MODEL: ${AI_VISION_MODEL:-us.amazon.nova-lite-v1:0}
+      AI_VISION_MONTHLY_LIMIT: ${AI_VISION_MONTHLY_LIMIT:-30}
       AI_EMBEDDING_MODEL: ${AI_EMBEDDING_MODEL:-amazon.titan-embed-text-v2:0}
       STUVGRAPH_ENCRYPTION_KEY: ${STUVGRAPH_ENCRYPTION_KEY:-}
       MEDIA_BUCKET: ${MEDIA_BUCKET:-}
