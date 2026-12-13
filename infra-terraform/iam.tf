@@ -137,3 +137,16 @@ resource "aws_iam_role_policy" "gh" {
   role   = aws_iam_role.github_deploy.id
   policy = data.aws_iam_policy_document.gh_perms.json
 }
+# Secretos en SSM Parameter Store: el nodo APP solo LEE los parámetros bajo /stuvvion/<entorno>/ (render-env.sh los descarga a tmpfs).
+# SecureString con la clave gestionada aws/ssm: su política de clave ya permite descifrar a las identidades de la cuenta vía SSM.
+data "aws_iam_policy_document" "ssm_secrets_read" {
+  statement {
+    actions   = ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath"]
+    resources = ["arn:aws:ssm:us-east-1:${data.aws_caller_identity.me.account_id}:parameter/stuvvion/${var.environment}/*"]
+  }
+}
+resource "aws_iam_role_policy" "ssm_secrets_read" {
+  name   = "ssm-secrets-read"
+  role   = aws_iam_role.node.id
+  policy = data.aws_iam_policy_document.ssm_secrets_read.json
+}
