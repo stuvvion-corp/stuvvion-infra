@@ -61,4 +61,4 @@ Cuando `aws s3 ls` muestre el estado y el plan sea correcto, borra `terraform.tf
 
 ## Estado
 
-Aplicado en producción (fase 1). Tras sincronizar el repo con lo aplicado, el primer `terraform plan` debe mostrar solo una actualización in-place: `metadata_options.http_put_response_hop_limit` 2 → 1 en `aws_instance.app`. Cualquier `replace` o `destroy` es un error: no apliques y revisa.
+Aplicado en producción (fase 1), estado en S3. IMDS: el nodo APP usa hop limit 2 porque `graph-api` obtiene desde Docker las credenciales del rol de la instancia (Bedrock y bucket de media); el nodo DB usa 1. Antes de cada `apply`, el `plan` no debe mostrar `replace` ni `destroy`.

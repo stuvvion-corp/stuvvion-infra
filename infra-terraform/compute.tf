@@ -13,8 +13,11 @@ resource "aws_instance" "app" {
   user_data              = local.user_data
   monitoring             = false
   metadata_options {
-    http_tokens                 = "required"
-    http_put_response_hop_limit = 1 # containers cannot reach IMDS (no node-role credentials inside Docker)
+    http_tokens = "required"
+    # 2 = containers can reach IMDSv2. Needed: graph-api (stuvgraph-api) uses the node role for Bedrock and the
+    # media bucket, with no static keys. Consequence: every container can obtain the node-role credentials, so keep
+    # that role minimal. The DB node keeps 1 (nothing there needs AWS from Docker).
+    http_put_response_hop_limit = 2
   }
   root_block_device {
     volume_type = "gp3"
@@ -55,7 +58,7 @@ resource "aws_instance" "db" {
   monitoring             = false
   metadata_options {
     http_tokens                 = "required"
-    http_put_response_hop_limit = 1 # containers cannot reach IMDS (no node-role credentials inside Docker)
+    http_put_response_hop_limit = 1 # DB node: containers cannot reach IMDS
   }
   root_block_device {
     volume_type = "gp3"
