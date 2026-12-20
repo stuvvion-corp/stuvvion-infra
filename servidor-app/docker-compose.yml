@@ -204,6 +204,9 @@ services:
       PROVIDER_ADDRESS: ${EINVOICING_PROVIDER_ADDRESS:-}
       PROVIDER_EMAIL: ${EINVOICING_PROVIDER_EMAIL:-}
       TAXO_API_KEY: ${TAXO_API_KEY:-}
+      # Código por correo para ver la contraseña del certificado: misma clave de Resend que usa management.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      MAIL_FROM: ${ADMIN_MAIL_FROM:-}
     depends_on:
       postgres: { condition: service_healthy, required: false }   # only when COMPOSE_PROFILES=single-node
     healthcheck:
