@@ -1,0 +1,54 @@
+# Despliegue de einvoicing-api (facturación electrónica)
+
+Servicio interno (sin host público en Nginx): lo llama el cliente de facturación detrás de un proxy del mismo origen. El ambiente del SRI
+(pruebas = celcer, producción = cel) se elige **por emisor** (`environment` 1 = pruebas, 2 = producción). Empieza siempre en 1.
+
+Requisitos previos fuera de este repo: repo ECR `stuvvion/einvoicing-api`, el repo `stuvvion-corp/einvoicing` en `github_repositories` de Terraform (OIDC) y las variables
+`AWS_DEPLOY_ROLE_ARN` y `APP_INSTANCE_ID` en GitHub (como en los otros repos).
+
+## 1. Mac: publicar archivos
+```
+cd stuvvion-infra && git checkout main && git pull
+aws s3 sync servidor-app/ s3://stuvvion-db-backups-prod/bootstrap/servidor-app/ --delete --exclude "*.env" --region us-east-1
+```
+
+## 2. Servidor: base de datos (el script `init/03` no corre en un volumen existente)
+```
+cd /opt/stuvvion
+aws s3 cp --recursive s3://stuvvion-db-backups-prod/bootstrap/servidor-app/ /opt/stuvvion/ --exclude '*.env' --region us-east-1
+sed -i "s/your-domain\.com/stuvvion.com/g" config/nginx.conf && chmod 750 scripts/*.sh
+read -rs P; docker compose exec -T postgres psql -U postgres -v ON_ERROR_STOP=1 -v p="$P" <<'SQL'
+CREATE ROLE einvoicing_app LOGIN PASSWORD :'p';
+CREATE DATABASE einvoicing OWNER einvoicing_app;
+REVOKE ALL ON DATABASE einvoicing FROM PUBLIC;
+GRANT CONNECT ON DATABASE einvoicing TO einvoicing_app;
+SQL
+unset P
+```
+Guarda esa misma contraseña en `.env` como `EINVOICING_DB_PASSWORD` (paso 4).
+
+## 3. Management (Manager > plataforma)
+Crear la cuenta de servicio `stuvvion-stuvfact` (`appKey=stuvfact`, scopes `entitlements:read usage:write`), plan de StuvFact publicado con
+`module.einvoicing=true`, `module.einvoicing_ec=true`, `einvoicing.documents.monthly`, `einvoicing.issuers.max`, y suscribir a la organización de STUVVION (ver `management/docs/EINVOICING_ERP_PLANS.md`). El secreto se muestra una sola vez.
+
+## 4. Servidor: `.env` (modo clásico) — sin pegar valores en chats
+```
+cp .env .env.bak-$(date +%Y%m%d-%H%M)
+echo "EINVOICING_TAG=0.0.0" >> .env
+read -rs V; echo "EINVOICING_DB_PASSWORD=$V" >> .env; unset V
+echo "EINVOICING_VAULT_MASTER_KEY=$(openssl rand -base64 32)" >> .env
+read -rs V; echo "STUVFACT_CLIENT_SECRET=$V" >> .env; unset V
+echo "STUVFACT_CLIENT_ID=stuvvion-stuvfact" >> .env
+```
+Añade `EINVOICING_PROVIDER_RUC`, `EINVOICING_PROVIDER_LEGAL_NAME`, `EINVOICING_PROVIDER_ADDRESS` y `EINVOICING_PROVIDER_EMAIL` con los datos de STUVVION.
+**Respalda `EINVOICING_VAULT_MASTER_KEY` fuera del servidor**: sin ella no se abren los certificados guardados.
+
+## 5. Desplegar
+Sube el tag del repo `einvoicing` (`git tag vX.Y.Z && git push origin vX.Y.Z`). El CI construye, sube a ECR y llama a `deploy.sh einvoicing-api <tag>`, que además añade el perfil `einvoicing` a `COMPOSE_PROFILES` tras el primer arranque sano.
+Comprobar: `docker compose ps einvoicing-api` (healthy) y `docker compose logs --since=5m einvoicing-api | grep -iE "error|flyway|started"`.
+
+## 6. Configurar a STUVVION como emisor (ambiente de pruebas)
+Con un token de usuario OWNER de la organización STUVVION: `POST /api/v1/issuers` (`taxId`, `legalName`, `matrixAddress`, `environment: 1`), alta de establecimiento y punto de emisión, y `PUT /api/v1/issuers/{id}/certificate` (multipart `p12` + `password`). La carga del certificado es única.
+
+## Pendiente antes de producción real (`environment: 2`)
+Prueba completa contra celcer con un `.p12` real, cierre de los puntos ★ de `einvoicing/docs/04_AUDITORIA_TRIBUTARIA.md` y publicar el cliente (`einvoicing-app`) en un host del mismo origen que `/api`.

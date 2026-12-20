@@ -173,6 +173,47 @@ services:
       start_period: 90s
     deploy: { resources: { limits: { cpus: "0.60", memory: 512M }, reservations: { memory: 320M } } }
 
+  # Facturación electrónica (Ecuador/SRI). Solo red interna: sin host público hasta validar con el SRI y publicar el cliente.
+  # Una sola base `einvoicing` (esquema `einvoicing`, Flyway con el mismo rol: así lo diseñó el servicio). El SRI de PRUEBAS o PRODUCCIÓN
+  # se elige por emisor en la propia API; aquí van las dos URL. Ver EINVOICING-DESPLIEGUE.md.
+  einvoicing-api:
+    <<: *hardening
+    profiles: [einvoicing]   # opcional: se activa solo cuando COMPOSE_PROFILES incluye einvoicing (deploy.sh lo añade tras el primer despliegue sano)
+    image: ${ECR_REGISTRY:?}/stuvvion/einvoicing-api:${EINVOICING_TAG:-unset}
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      JAVA_OPTS: "-XX:MaxRAMPercentage=70 -XX:+ExitOnOutOfMemoryError -XX:+UseSerialGC -Xss512k"
+      SERVER_PORT: "8080"
+      DB_R2DBC_URL: r2dbc:postgresql://${DB_HOST:-}:5432/einvoicing
+      DB_JDBC_URL: jdbc:postgresql://${DB_HOST:-}:5432/einvoicing
+      DB_USER: einvoicing_app
+      DB_PASSWORD: ${EINVOICING_DB_PASSWORD:-}
+      MANAGEMENT_BASE_URL: ${MANAGEMENT_API_URL:-}
+      MANAGEMENT_JWKS_URI: ${MANAGEMENT_JWKS_URI:-}
+      MANAGEMENT_TOKEN_URL: ${MANAGEMENT_TOKEN_URL:-}
+      MANAGEMENT_CLIENT_ID: ${STUVFACT_CLIENT_ID:-}
+      MANAGEMENT_CLIENT_SECRET: ${STUVFACT_CLIENT_SECRET:-}
+      VAULT_MASTER_KEY: ${EINVOICING_VAULT_MASTER_KEY:-}
+      SRI_RECEPCION_TEST: https://celcer.sri.gob.ec/comprobantes-electronicos-ws/RecepcionComprobantesOffline
+      SRI_AUTORIZACION_TEST: https://celcer.sri.gob.ec/comprobantes-electronicos-ws/AutorizacionComprobantesOffline
+      SRI_RECEPCION_PROD: https://cel.sri.gob.ec/comprobantes-electronicos-ws/RecepcionComprobantesOffline
+      SRI_AUTORIZACION_PROD: https://cel.sri.gob.ec/comprobantes-electronicos-ws/AutorizacionComprobantesOffline
+      # Anexo 26 de la ficha técnica del SRI: datos del proveedor del sistema (STUVVION). Sin PROVIDER_RUC el servicio no arranca.
+      PROVIDER_RUC: ${EINVOICING_PROVIDER_RUC:-}
+      PROVIDER_LEGAL_NAME: ${EINVOICING_PROVIDER_LEGAL_NAME:-}
+      PROVIDER_ADDRESS: ${EINVOICING_PROVIDER_ADDRESS:-}
+      PROVIDER_EMAIL: ${EINVOICING_PROVIDER_EMAIL:-}
+      TAXO_API_KEY: ${TAXO_API_KEY:-}
+    depends_on:
+      postgres: { condition: service_healthy, required: false }   # only when COMPOSE_PROFILES=single-node
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://127.0.0.1:8080/actuator/health/readiness || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+    deploy: { resources: { limits: { cpus: "0.60", memory: 512M }, reservations: { memory: 320M } } }
+
   # StuvGraph CMS: ONE image (Nginx + PHP-FPM, HTTP 8080). The same tag runs the web, the queue and the scheduler.
   # Only `cms` runs migrations, storage:link and caches at start (AUTORUN_ENABLED=true).
   cms:

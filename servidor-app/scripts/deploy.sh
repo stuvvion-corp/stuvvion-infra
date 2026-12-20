@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Pulls one tagged image from ECR and restarts that service with health gating.
-# Usage: deploy.sh <management-api|commerce-api|cms|graph-api|stuvgraph-app|manager-web> <tag>    (CI calls it through SSM)
+# Usage: deploy.sh <management-api|commerce-api|einvoicing-api|cms|graph-api|stuvgraph-app|manager-web> <tag>    (CI calls it through SSM)
 set -euo pipefail
 cd /opt/stuvvion
-SVC="${1:?usage: deploy.sh <management-api|commerce-api|cms|graph-api|stuvgraph-app|manager-web> <tag>}"; TAG="${2:?tag}"
+SVC="${1:?usage: deploy.sh <management-api|commerce-api|einvoicing-api|cms|graph-api|stuvgraph-app|manager-web> <tag>}"; TAG="${2:?tag}"
 case "$SVC" in
   management-api) VAR=MANAGEMENT_TAG;   EXTRA="";;
   commerce-api)   VAR=COMMERCE_TAG;     EXTRA="";;
+  einvoicing-api) VAR=EINVOICING_TAG;   EXTRA="";;
   cms)            VAR=CMS_TAG;          EXTRA="cms-queue cms-scheduler";;
   graph-api)      VAR=GRAPH_TAG;        EXTRA="";;
   stuvgraph-app)  VAR=STUVGRAPH_APP_TAG; EXTRA="";;
@@ -23,13 +24,14 @@ render
 # graph-api y stuvgraph-app viven en el perfil opcional `stuvgraph2`: tras su primer despliegue sano se añade a COMPOSE_PROFILES
 # para que un `docker compose up -d` sin nombre y `--remove-orphans` lo traten como parte del stack.
 enable_profile() {
-  case "$SVC" in graph-api|stuvgraph-app) ;; *) return 0;; esac
-  grep -qE '^COMPOSE_PROFILES=.*stuvgraph2' "$ENVFILE" && return 0
-  if grep -qE '^COMPOSE_PROFILES=.+' "$ENVFILE"; then sed -i 's/^COMPOSE_PROFILES=\(.*\)/COMPOSE_PROFILES=\1,stuvgraph2/' "$ENVFILE"
-  elif grep -q '^COMPOSE_PROFILES=' "$ENVFILE"; then sed -i 's/^COMPOSE_PROFILES=.*/COMPOSE_PROFILES=stuvgraph2/' "$ENVFILE"
-  else echo 'COMPOSE_PROFILES=stuvgraph2' >> "$ENVFILE"; fi
+  local prof
+  case "$SVC" in graph-api|stuvgraph-app) prof=stuvgraph2;; einvoicing-api) prof=einvoicing;; *) return 0;; esac
+  grep -qE "^COMPOSE_PROFILES=.*${prof}" "$ENVFILE" && return 0
+  if grep -qE '^COMPOSE_PROFILES=.+' "$ENVFILE"; then sed -i "s/^COMPOSE_PROFILES=\(.*\)/COMPOSE_PROFILES=\1,${prof}/" "$ENVFILE"
+  elif grep -q '^COMPOSE_PROFILES=' "$ENVFILE"; then sed -i "s/^COMPOSE_PROFILES=.*/COMPOSE_PROFILES=${prof}/" "$ENVFILE"
+  else echo "COMPOSE_PROFILES=${prof}" >> "$ENVFILE"; fi
   render
-  echo "COMPOSE_PROFILES ahora incluye stuvgraph2"
+  echo "COMPOSE_PROFILES ahora incluye ${prof}"
 }
 set -a; . ./.env; set +a
 aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin "${ECR_REGISTRY}"
