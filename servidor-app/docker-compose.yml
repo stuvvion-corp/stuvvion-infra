@@ -113,9 +113,14 @@ services:
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
       NUVEI_ENABLED: ${NUVEI_ENABLED:-false}
-      NUVEI_MERCHANT_ID: ${NUVEI_MERCHANT_ID:-}
-      NUVEI_MERCHANT_SITE_ID: ${NUVEI_MERCHANT_SITE_ID:-}
-      NUVEI_SECRET_KEY: ${NUVEI_SECRET_KEY:-}
+      # Nuvei Ecuador = Paymentez (Link to Pay). APP_CODE no es secreto; APP_KEY sí (SSM). Los URL base por defecto apuntan a STAGING.
+      NUVEI_APP_CODE: ${NUVEI_APP_CODE:-}
+      NUVEI_APP_KEY: ${NUVEI_APP_KEY:-}
+      NUVEI_LINK_TO_PAY_BASE_URL: ${NUVEI_LINK_TO_PAY_BASE_URL:-https://noccapi-stg.paymentez.com}
+      NUVEI_CARDS_BASE_URL: ${NUVEI_CARDS_BASE_URL:-https://ccapi-stg.paymentez.com}
+      NUVEI_VAT_PERCENT: ${NUVEI_VAT_PERCENT:-15}
+      NUVEI_FALLBACK_EMAIL: ${NUVEI_FALLBACK_EMAIL:-}
+      PAYMENTS_REFUND_WINDOW: ${PAYMENTS_REFUND_WINDOW:-PT48H}
       # Outbound email (management >= mail module): bootstrap only. Once saved in Manager > Credenciales, the saved value wins.
       # MAIL_PROVIDER: resend | smtp | disabled. Empty: Resend API if RESEND_API_KEY is set, otherwise SMTP.
       MAIL_PROVIDER: ${MAIL_PROVIDER:-}

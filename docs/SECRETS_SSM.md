@@ -73,7 +73,7 @@ docker compose config --quiet && echo "compose OK"
 ```
 
 Si `render-env.sh` falla porque falta un parámetro, añade esa línea vacía a
-`config.env` (por ejemplo `NUVEI_SECRET_KEY=`) y repite `sudo systemctl restart stuvvion-env`.
+`config.env` (por ejemplo `NUVEI_APP_KEY=`) y repite `sudo systemctl restart stuvvion-env`.
 
 ### 5. Comprobar sin reiniciar producción
 

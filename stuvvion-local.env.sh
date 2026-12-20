@@ -51,9 +51,8 @@ STRIPE_ENABLED=false
 STRIPE_SECRET_KEY=dummy-stripe-secret
 STRIPE_WEBHOOK_SECRET=dummy-stripe-webhook
 NUVEI_ENABLED=false
-NUVEI_MERCHANT_ID=dummy-nuvei-merchant
-NUVEI_MERCHANT_SITE_ID=dummy-nuvei-site
-NUVEI_SECRET_KEY=dummy-nuvei-secret
+NUVEI_APP_CODE=dummy-nuvei-app-code
+NUVEI_APP_KEY=dummy-nuvei-app-key
 
 MANAGEMENT_API_URL=https://api.stuvvion.com
 MANAGEMENT_JWKS_URI=https://api.stuvvion.com/.well-known/jwks.json
