@@ -1,6 +1,6 @@
 # Despliegue de einvoicing-api (facturación electrónica)
 
-Servicio interno (sin host público en Nginx): lo llama el cliente de facturación detrás de un proxy del mismo origen. El ambiente del SRI
+Dominios: `invoice.<dominio>` = API de facturación (integraciones) y `e-invoice.<dominio>` = frontend (con `/api/` hacia la API en el mismo origen, porque la API no admite CORS). El ambiente del SRI
 (pruebas = celcer, producción = cel) se elige **por emisor** (`environment` 1 = pruebas, 2 = producción). Empieza siempre en 1.
 
 Requisitos previos fuera de este repo: repo ECR `stuvvion/einvoicing-api`, el repo `stuvvion-corp/einvoicing` en `github_repositories` de Terraform (OIDC) y las variables
@@ -52,3 +52,11 @@ Con un token de usuario OWNER de la organización STUVVION: `POST /api/v1/issuer
 
 ## Pendiente antes de producción real (`environment: 2`)
 Prueba completa contra celcer con un `.p12` real, cierre de los puntos ★ de `einvoicing/docs/04_AUDITORIA_TRIBUTARIA.md` y publicar el cliente (`einvoicing-app`) en un host del mismo origen que `/api`.
+
+## Dominios y frontend (invoice / e-invoice)
+1. **IONOS (DNS):** registros A `invoice` y `e-invoice` → IP del servidor. Antes de emitir el certificado.
+2. **Terraform (Mac):** añade `"stuvvion-corp/einvoicing-app" = "1495519528"` a `github_repositories` en `terraform.tfvars`, y `terraform plan` / `apply` (crea el ECR `einvoicing-web` y amplía el OIDC).
+3. **GitHub:** copia `AWS_DEPLOY_ROLE_ARN` y `APP_INSTANCE_ID` al repo `einvoicing-app` (mismo comando del paso de variables del backend, con `-R stuvvion-corp/einvoicing-app`).
+4. **Servidor:** baja los archivos (paso 2), `echo "EINVOICING_WEB_TAG=0.0.0" >> .env`, añade `https://e-invoice.<dominio>` a `CORS_ALLOWED_ORIGINS` de Management, y emite el certificado ampliado: `sudo bash scripts/issue-cert.sh <dominio> <correo>` (detiene Nginx unos segundos).
+5. **Frontend:** tag `vX.Y.Z` en `einvoicing-app` (lo construye y despliega `deploy.yml`).
+6. Comprobar: `curl -sI https://e-invoice.<dominio>/healthz` (200 tras el despliegue) y `curl -s -o /dev/null -w "%{http_code}" https://invoice.<dominio>/api/v1/issuers` (debe ser 401, no 502).

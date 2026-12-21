@@ -217,6 +217,18 @@ services:
       start_period: 90s
     deploy: { resources: { limits: { cpus: "0.60", memory: 512M }, reservations: { memory: 320M } } }
 
+  # Frontend de facturación (estático). Se sirve en e-invoice.<dominio>, con /api/ hacia einvoicing-api en el mismo origen.
+  einvoicing-web:
+    <<: *hardening
+    profiles: [einvoicing]
+    image: ${ECR_REGISTRY:?}/stuvvion/einvoicing-web:${EINVOICING_WEB_TAG:-unset}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    deploy: { resources: { limits: { cpus: "0.20", memory: 96M } } }
+
   # StuvGraph CMS: ONE image (Nginx + PHP-FPM, HTTP 8080). The same tag runs the web, the queue and the scheduler.
   # Only `cms` runs migrations, storage:link and caches at start (AUTORUN_ENABLED=true).
   cms:

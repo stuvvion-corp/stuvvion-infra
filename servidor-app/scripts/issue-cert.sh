@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Emite o amplía el certificado único de APP (api, shop, cms, manager, studio) con HTTP-01 standalone.
+# Emite o amplía el certificado único de APP (api, shop, cms, manager, studio, invoice, e-invoice) con HTTP-01 standalone.
 # Nginx se detiene durante la emisión porque necesita el puerto 80.
 # Usage: sudo bash issue-cert.sh your-domain.com ops@your-domain.com
 set -euo pipefail
@@ -11,6 +11,7 @@ docker compose -f "$COMPOSE" stop nginx 2>/dev/null || true
 certbot certonly --standalone --non-interactive --agree-tos -m "$MAIL" \
   --cert-name "$D" --expand \
   -d "api.$D" -d "shop.$D" -d "cms.$D" -d "manager.$D" -d "studio.$D" \
+  -d "invoice.$D" -d "e-invoice.$D" \
   --pre-hook "docker compose -f $COMPOSE stop nginx" \
   --post-hook "docker compose -f $COMPOSE up -d nginx"
 docker compose -f "$COMPOSE" up -d nginx
