@@ -120,6 +120,9 @@ services:
       NUVEI_CARDS_BASE_URL: ${NUVEI_CARDS_BASE_URL:-https://ccapi-stg.paymentez.com}
       NUVEI_VAT_PERCENT: ${NUVEI_VAT_PERCENT:-15}
       NUVEI_FALLBACK_EMAIL: ${NUVEI_FALLBACK_EMAIL:-}
+      NUVEI_JS_ENV: ${NUVEI_JS_ENV:-stg}
+      NUVEI_CLIENT_APP_CODE: ${NUVEI_CLIENT_APP_CODE:-}
+      NUVEI_CLIENT_APP_KEY: ${NUVEI_CLIENT_APP_KEY:-}
       PAYMENTS_REFUND_WINDOW: ${PAYMENTS_REFUND_WINDOW:-PT48H}
       # Outbound email (management >= mail module): bootstrap only. Once saved in Manager > Credenciales, the saved value wins.
       # MAIL_PROVIDER: resend | smtp | disabled. Empty: Resend API if RESEND_API_KEY is set, otherwise SMTP.
