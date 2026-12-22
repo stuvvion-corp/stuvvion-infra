@@ -50,6 +50,27 @@ Comprobar: `docker compose ps einvoicing-api` (healthy) y `docker compose logs -
 ## 6. Configurar a STUVVION como emisor (ambiente de pruebas)
 Con un token de usuario OWNER de la organización STUVVION: `POST /api/v1/issuers` (`taxId`, `legalName`, `matrixAddress`, `environment: 1`), alta de establecimiento y punto de emisión, y `PUT /api/v1/issuers/{id}/certificate` (multipart `p12` + `password`). La carga del certificado es única.
 
+## 7. Facturar los planes de STUVVION (Management emite al cobrar)
+Requisitos, en este orden:
+1. Pasos 1 a 6 completos: la organización STUVVION suscrita a facturación, con certificado y punto de emisión activos, y una factura de prueba **autorizada**.
+2. `RESEND_API_KEY` y `ADMIN_MAIL_FROM` en el `.env` (ya los usa Management): `einvoicing-api` envía el XML y el PDF al cliente.
+3. Manager desplegado con el formulario de datos de facturación. Sin él, el cliente no puede pagar cuando la función está encendida.
+4. Management desplegado con la migración `V35`, con la función apagada.
+
+Encender en el servidor (los dos valores son UUID, no secretos):
+```
+cp .env .env.bak-$(date +%Y%m%d-%H%M)
+sed -i '/^BILLING_EINVOICING_/d' .env
+cat >> .env <<'EOF'
+BILLING_EINVOICING_ENABLED=true
+BILLING_EINVOICING_ORGANIZATION_ID=<id de la organización STUVVION>
+BILLING_EINVOICING_EMISSION_POINT_ID=<id del punto de emisión>
+EOF
+docker compose up -d management-api
+```
+Comprobar con un pago de prueba en Nuvei staging: Manager > Facturación pasa a "Factura electrónica enviada a…" y llega el correo. Para apagarla: `BILLING_EINVOICING_ENABLED=false` y repetir `docker compose up -d management-api`.
+Si un cobro se reembolsa con la factura ya enviada, hay que anularla en el portal del SRI (detalle en `management/docs/PAYMENTS.md`).
+
 ## Pendiente antes de producción real (`environment: 2`)
 Prueba completa contra celcer con un `.p12` real, cierre de los puntos ★ de `einvoicing/docs/04_AUDITORIA_TRIBUTARIA.md` y publicar el cliente (`einvoicing-app`) en un host del mismo origen que `/api`.
 
