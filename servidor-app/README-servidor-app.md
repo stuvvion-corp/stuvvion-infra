@@ -25,7 +25,7 @@ El mismo `docker-compose.yml` sirve para las dos fases. Lo que cambia es el perf
 2. Crea carpetas y copia archivos: `sudo mkdir -p /opt/stuvvion/{static,acme,init,scripts,config,data/pg,data/redis-mgmt,data/redis-apps,data/uptime-kuma}` y `sudo chown -R ubuntu:ubuntu /opt/stuvvion`.
 3. Crea `.env` desde `.env.example`. Deja `COMPOSE_PROFILES=single-node` y `DB_HOST=postgres`. Genera secretos con `openssl rand -base64 32`.
 4. Levanta PostgreSQL, Kuma y las apps, pero no Nginx (necesita el certificado):
-   `cd /opt/stuvvion && docker compose up -d postgres uptime-kuma management-api commerce-api cms cms-queue redis-mgmt redis-apps`
+   `cd /opt/stuvvion && docker compose up -d postgres uptime-kuma management-api commerce-api redis-mgmt`
 5. Confirma que PostgreSQL creó las tres bases: `docker compose exec postgres psql -U postgres -c '\l'`.
 6. Emite el certificado (detiene y vuelve a levantar Nginx): `sudo bash scripts/issue-cert.sh your-domain.com ops@your-domain.com`.
 7. Publica los front-ends: `./scripts/deploy-static.sh manager <release>` y `./scripts/deploy-static.sh website <release>`.
@@ -52,7 +52,7 @@ free -h && vmstat 1 10                                         # swap sin uso so
 
 ## Notas
 
-- Redis tiene AOF; `redis-mgmt` usa `allkeys-lru` (caché) y `redis-apps` usa `noeviction` (colas de CMS).
+- Redis tiene AOF; `redis-mgmt` usa `allkeys-lru` (caché) y `redis-apps` (solo con el perfil `cms-legacy`) usa `noeviction`.
 - Si `COMPOSE_PROFILES` está vacío, `docker compose` no levanta PostgreSQL ni Kuma: así funciona la fase 2.
 - El perfil `failover` de la v3.0 no está en esta versión: requería TLS en PostgreSQL y no estaba probado.
 - Estado: escrito, no ejecutado. Valida con `docker compose config -q` antes del primer arranque.

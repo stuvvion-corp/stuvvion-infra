@@ -445,7 +445,8 @@ anterior. El bucket tiene `prevent_destroy`: Terraform no lo borra.
 
 Requiere la versión de stuvgraph-api con el importador desplegada (sección anterior). Solo **lee** la base `stuvgraph`
 del PHP y los archivos de `/opt/stuvvion/data/cms-storage`; el CMS PHP sigue funcionando igual. Se puede repetir las
-veces que haga falta: actualiza lo ya importado en lugar de duplicarlo. No envía webhooks.
+veces que haga falta, pero **si ya se edita en Studio añade siempre `-e IMPORT_ONLY_MISSING=true`** (stuvgraph-api posterior a v0.3.10):
+sin esa opción vuelve a escribir cada entrada con lo que tenga el PHP y deshace lo editado en Studio. No envía webhooks.
 
 ### 1. Respaldo de la base nueva
 
