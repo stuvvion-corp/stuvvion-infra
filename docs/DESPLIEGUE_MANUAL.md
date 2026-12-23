@@ -77,6 +77,8 @@ Las claves de `secrets.list` (por ejemplo `NUVEI_APP_KEY`) van en SSM si usas `c
 
 Si cambian archivos de `servidor-app/` (compose, nginx, scripts), hay que copiarlos a `/opt/stuvvion/`: el script no los actualiza.
 
+Para `nginx.conf`, cambia `your-domain.com` por `stuvvion.com`, compáralo con el que está en uso y aplica: `docker compose exec nginx nginx -t && docker compose restart nginx`.
+
 ## 7. Alternativas y costo
 
 | Opción | Costo | Cuándo conviene |
