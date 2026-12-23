@@ -6,7 +6,7 @@
 #   ops/release.sh <servicio> <version> --sin-pruebas      igual, sin ejecutar las pruebas
 #   ops/release.sh <servicio> <version> --solo-desplegar   la imagen ya está en ECR (también sirve para revertir)
 #
-# Servicios: management-api commerce-api einvoicing-api manager-web einvoicing-web
+# Servicios: management-api commerce-api einvoicing-api stuvpayments-api manager-web einvoicing-web
 # Requisitos: git, docker en marcha, aws con sesión iniciada y JDK 25 (backends); las webs usan JDK 17 (manager) o 21 (einvoicing) y Node 22.
 # Variables: REPOS_DIR (carpeta con los repos; por defecto, la que contiene stuvvion-infra), AWS_REGION, APP_INSTANCE_ID.
 set -euo pipefail
@@ -34,6 +34,7 @@ case "$SVC" in
   management-api) REPO=management;     IMAGE=management-api;   KIND=api;;
   commerce-api)   REPO=stuvcommerce;   IMAGE=stuvcommerce-api; KIND=api;;
   einvoicing-api) REPO=einvoicing;     IMAGE=einvoicing-api;   KIND=api;;
+  stuvpayments-api) REPO=stuvpayments; IMAGE=stuvpayments-api; KIND=api;;
   manager-web)    REPO=manager;        IMAGE=manager-web;      KIND=web;;
   einvoicing-web) REPO=einvoicing-app; IMAGE=einvoicing-web;   KIND=web;;
   *) die "servicio no soportado: $SVC";;

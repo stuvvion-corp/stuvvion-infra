@@ -19,7 +19,7 @@ ops/release.sh management-api 1.0.21
 4. Los repos en la misma carpeta que `stuvvion-infra`. Si están en otra: `export REPOS_DIR=/ruta/a/los/repos`.
 
 ```bash
-for r in management stuvcommerce einvoicing manager einvoicing-app; do git clone https://github.com/stuvvion-corp/$r; done
+for r in management stuvcommerce einvoicing manager einvoicing-app stuvpayments; do git clone https://github.com/stuvvion-corp/$r; done
 ```
 
 ## 2. Apagar Actions (una sola vez)
@@ -35,6 +35,7 @@ Hazlo aunque hoy no corran: el uso incluido se renueva cada ciclo de facturació
 | `management-api` | `management` | 1.0.20 | 1.0.21 |
 | `commerce-api` | `stuvcommerce` | 1.1.1 | 1.1.2 |
 | `einvoicing-api` | `einvoicing` | 1.0.4 | 1.0.5 |
+| `stuvpayments-api` | `stuvpayments` | sin publicar | 1.0.0 (antes: `servidor-app/STUVPAYMENTS-DESPLIEGUE.md`) |
 | `manager-web` | `manager` | 1.0.30 | 1.0.31 |
 | `einvoicing-web` | `einvoicing-app` | 1.0.1 | 1.0.2 |
 
