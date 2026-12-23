@@ -168,6 +168,10 @@ services:
       # Correos de los pedidos: misma clave de Resend que management. Solo la dirección; el nombre visible es el de cada comercio.
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       MAIL_FROM: ${COMMERCE_MAIL_FROM:-${ADMIN_MAIL_FROM:-}}
+      # Factura electrónica por pedido. Sin las tres variables, apagada. Ver STUVCOMMERCE-FACTURACION.md.
+      INVOICING_URL: ${COMMERCE_INVOICING_URL:-}
+      INVOICING_CLIENT_ID: ${COMMERCE_INVOICING_CLIENT_ID:-}
+      INVOICING_CLIENT_SECRET: ${COMMERCE_INVOICING_CLIENT_SECRET:-}
       MANAGEMENT_API_URL: ${MANAGEMENT_API_URL:?}
       MANAGEMENT_JWKS_URI: ${MANAGEMENT_JWKS_URI:?}
       MANAGEMENT_TOKEN_URL: ${MANAGEMENT_TOKEN_URL:?}
