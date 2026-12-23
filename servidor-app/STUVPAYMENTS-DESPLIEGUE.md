@@ -38,7 +38,7 @@ STUVPAY_TAG=0.0.0
 STUVPAY_PUBLIC_URL=https://pay.stuvvion.com
 STUVPAY_CORS_ALLOWED_ORIGINS=https://manager.stuvvion.com
 ```
-Para vender tokens de IA, añade también `STUVPAY_AI_SELLER_ORG_ID` (la organización de STUVVION, con su cuenta de Nuvei configurada) y `STUVPAY_AI_PACKAGES`, con el formato `tokens:centavos,tokens:centavos` y precios sin IVA. Vacíos, la IA no se vende. El gasto se suma al de StuvGraph: revisa `bedrock_monthly_budget_usd` en Terraform, que solo avisa.
+Para vender tokens de IA, añade también `STUVPAY_AI_SELLER_ORG_ID` (la organización de STUVVION, con su cuenta de Nuvei configurada) y `STUVPAY_AI_PACKAGES`, con el formato `tokens:centavos,tokens:centavos` y precios con IVA incluido. Vacíos, la IA no se vende. El gasto se suma al de StuvGraph: revisa `bedrock_monthly_budget_usd` en Terraform, que solo avisa.
 
 Los recordatorios usan `RESEND_API_KEY` y `ADMIN_MAIL_FROM`, los mismos de Management.
 
