@@ -343,7 +343,8 @@ services:
     image: ${ECR_REGISTRY:?}/stuvvion/stuvgraph-api:${GRAPH_TAG:-0.0.0}
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      JAVA_OPTS: "-XX:MaxRAMPercentage=70 -XX:+ExitOnOutOfMemoryError -XX:+UseSerialGC -Xss512k"
+      # 60 % y no 70 %: convertir una imagen usa unos 65 MB fuera de la memoria de Java.
+      JAVA_OPTS: "-XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError -XX:+UseSerialGC -Xss512k"
       DB_HOST: ${DB_HOST:?}
       DB_PORT: "5432"
       DB_NAME: stuvgraph_api
@@ -379,7 +380,7 @@ services:
       timeout: 5s
       retries: 5
       start_period: 90s
-    deploy: { resources: { limits: { cpus: "0.60", memory: 512M }, reservations: { memory: 320M } } }
+    deploy: { resources: { limits: { cpus: "0.60", memory: 640M }, reservations: { memory: 384M } } }
 
   # Manager web (KMP): static build served by nginx inside the image. Reachable only through the gateway.
   manager-web:
