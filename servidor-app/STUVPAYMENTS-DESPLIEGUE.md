@@ -40,6 +40,8 @@ STUVPAY_CORS_ALLOWED_ORIGINS=https://manager.stuvvion.com
 ```
 Para vender tokens de IA, añade también `STUVPAY_AI_SELLER_ORG_ID` (la organización de STUVVION, con su cuenta de Nuvei configurada) y `STUVPAY_AI_PACKAGES`, con el formato `tokens:centavos,tokens:centavos` y precios con IVA incluido. Vacíos, la IA no se vende. El gasto se suma al de StuvGraph: revisa `bedrock_monthly_budget_usd` en Terraform, que solo avisa.
 
+Para facturar cada pago, publica antes la versión de Management que incluye `POST /api/v1/service/organization-tokens`, crea en ella la cuenta de servicio `stuvvion-stuvpayments` con el permiso `organization-tokens:issue` (`docs/SERVICE_ACCOUNTS.md` de Management) y guarda su secreto en `STUVPAY_MANAGEMENT_CLIENT_SECRET`. Si aún no vas a facturar, deja `STUVPAY_MANAGEMENT_CLIENT_SECRET=` vacío en `config.env`: lo demás funciona igual, pero sin esa línea `render-env.sh` falla para todos los servicios. **Ese secreto permite actuar en Facturación en nombre de cualquier organización**: guárdalo como una contraseña y rótalo cada 90 días. Después, cada cliente con Facturación contratada elige su punto de emisión en la app, en "Facturas".
+
 Los recordatorios usan `RESEND_API_KEY` y `ADMIN_MAIL_FROM`, los mismos de Management.
 
 Y agrega `stuvpayments` a `BACKUP_DATABASES`: sin eso, la base no se respalda.
