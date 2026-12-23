@@ -165,6 +165,9 @@ services:
       METRICS_PASSWORD: ${METRICS_PASSWORD:?}
       PAYMENTS_GATEWAY: ${PAYMENTS_GATEWAY:-sandbox}
       PAYMENTS_CREDENTIALS_KEY: ${PAYMENTS_CREDENTIALS_KEY:-}
+      # Correos de los pedidos: misma clave de Resend que management. Solo la dirección; el nombre visible es el de cada comercio.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      MAIL_FROM: ${COMMERCE_MAIL_FROM:-${ADMIN_MAIL_FROM:-}}
       MANAGEMENT_API_URL: ${MANAGEMENT_API_URL:?}
       MANAGEMENT_JWKS_URI: ${MANAGEMENT_JWKS_URI:?}
       MANAGEMENT_TOKEN_URL: ${MANAGEMENT_TOKEN_URL:?}
