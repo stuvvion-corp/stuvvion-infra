@@ -38,11 +38,21 @@ STUVPAY_TAG=0.0.0
 STUVPAY_PUBLIC_URL=https://pay.stuvvion.com
 STUVPAY_CORS_ALLOWED_ORIGINS=https://manager.stuvvion.com
 ```
-Para vender tokens de IA, añade también `STUVPAY_AI_SELLER_ORG_ID` (la organización de STUVVION, con su cuenta de Nuvei configurada) y `STUVPAY_AI_PACKAGES`, con el formato `tokens:centavos,tokens:centavos` y precios con IVA incluido. Vacíos, la IA no se vende. El gasto se suma al de StuvGraph: revisa `bedrock_monthly_budget_usd` en Terraform, que solo avisa.
+Para vender tokens de IA, añade también `STUVPAY_AI_SELLER_ORG_ID` (la organización de STUVVION, con su cuenta de Nuvei configurada) y `STUVPAY_AI_PACKAGES`, con el formato `tokens:centavos,tokens:centavos` y precios con IVA incluido. Sin la organización, la IA no se vende. El gasto se suma al de StuvGraph: revisa `bedrock_monthly_budget_usd` en Terraform, que solo avisa.
+
+Paquetes definidos: `STUVPAY_AI_PACKAGES=250000:1150,750000:2875,2000000:5750`. El menor cuesta $11,50 porque Nuvei cobra $0,10 más IVA fijos por pago, que pesan más en ventas pequeñas.
+
+| Paquete | Precio con IVA | Banco y Nuvei (crédito) | Queda sin IVA |
+|---|---|---|---|
+| 250.000 tokens | $11,50 | $0,84 | $9,27 |
+| 750.000 tokens | $28,75 | $1,94 | $23,31 |
+| 2.000.000 tokens | $57,50 | $3,76 | $46,73 |
+
+Calculado con la calculadora referencial de Nuvei (banco 4,62 % con IVA; Nuvei 1,50 % + $0,10, más IVA) y contando el IVA de las comisiones como crédito tributario. De lo que queda, el modelo Nova Micro gasta como máximo $0,28 en el paquete mayor. **Si cambias a un modelo más caro, recalcula los precios.**
 
 Para facturar cada pago, publica antes la versión de Management que incluye `POST /api/v1/service/organization-tokens`, crea en ella la cuenta de servicio `stuvvion-stuvpayments` con el permiso `organization-tokens:issue` (`docs/SERVICE_ACCOUNTS.md` de Management) y guarda su secreto en `STUVPAY_MANAGEMENT_CLIENT_SECRET`. Si aún no vas a facturar, deja `STUVPAY_MANAGEMENT_CLIENT_SECRET=` vacío en `config.env`: lo demás funciona igual, pero sin esa línea `render-env.sh` falla para todos los servicios. **Ese secreto permite actuar en Facturación en nombre de cualquier organización**: guárdalo como una contraseña y rótalo cada 90 días. Después, cada cliente con Facturación contratada elige su punto de emisión en la app, en "Facturas".
 
-Los recordatorios usan `RESEND_API_KEY` y `ADMIN_MAIL_FROM`, los mismos de Management.
+Los correos usan `RESEND_API_KEY` y `ADMIN_MAIL_FROM`, los mismos de Management. Hacen falta para producción: Nuvei exige confirmar cada pago por correo a quien pagó.
 
 Y agrega `stuvpayments` a `BACKUP_DATABASES`: sin eso, la base no se respalda.
 
