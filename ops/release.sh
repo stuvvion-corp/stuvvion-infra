@@ -63,6 +63,8 @@ if [ "$BUILD" = 1 ]; then
   git log -1 --format='%h %s'
   if in_ecr; then die "la versión $VERSION ya existe en ECR y no se puede reemplazar: usa la siguiente, o --solo-desplegar"; fi
 
+  if [ "$REPO" = stuvpayments ]; then cd backend; fi   # ese repositorio también contiene la app de escritorio, en frontend/
+
   step "2/4 Pruebas y compilación"
   if [ "$KIND" = api ]; then
     if [ "$TESTS" = 1 ]; then ./gradlew clean test integrationTest; else echo "pruebas omitidas (--sin-pruebas)"; fi
