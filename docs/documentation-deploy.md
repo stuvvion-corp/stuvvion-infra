@@ -60,6 +60,8 @@ Cada servicio del compose tiene una variable de tag en `/opt/stuvvion/.env`: `MA
 
 ## 4. Cómo se despliega un servicio
 
+> **Desde el 23-dic-2026 se despliega a mano, sin Actions:** ver `docs/DESPLIEGUE_MANUAL.md`. Lo que sigue describe el flujo con Actions.
+
 1. Empujas un tag `vX.Y.Z` en el repo del servicio.
 2. GitHub Actions compila, construye la imagen `linux/arm64` y la sube a ECR.
 3. El workflow envía por SSM `sudo -u ubuntu /opt/stuvvion/scripts/deploy.sh <servicio> <tag>`.
