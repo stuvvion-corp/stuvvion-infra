@@ -254,12 +254,10 @@ services:
       # Recordatorios: misma clave de Resend y remitente que management.
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       MAIL_FROM: ${ADMIN_MAIL_FROM:-}
-      # IA: Bedrock con el rol IAM de la instancia, como graph-api. Los tokens los vende la organización indicada.
+      # IA: Bedrock con el rol IAM de la instancia, como graph-api. El límite de cada organización sale de su plan en Management.
       AWS_REGION: us-east-1
       AI_CHAT_MODEL: ${AI_CHAT_MODEL:-us.amazon.nova-micro-v1:0}
-      AI_SELLER_ORG_ID: ${STUVPAY_AI_SELLER_ORG_ID:-}
-      AI_PACKAGES: ${STUVPAY_AI_PACKAGES:-}
-      # Factura electrónica de cada pago. Sin el secreto, no se factura.
+      # Factura electrónica de cada pago e IA del plan. Sin el secreto, no hay ninguna de las dos.
       INVOICING_URL: http://einvoicing-api:8080
       MANAGEMENT_URL: http://management-api:8080
       MANAGEMENT_CLIENT_ID: ${STUVPAY_MANAGEMENT_CLIENT_ID:-stuvvion-stuvpayments}
