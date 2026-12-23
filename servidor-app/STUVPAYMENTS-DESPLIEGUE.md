@@ -38,6 +38,7 @@ STUVPAY_TAG=0.0.0
 STUVPAY_PUBLIC_URL=https://pay.stuvvion.com
 STUVPAY_CORS_ALLOWED_ORIGINS=https://manager.stuvvion.com
 ```
+
 **IA.** Se contrata en Manager: cada organización usa hasta el límite de tokens de su plan de `stuvpayments`. No se configura nada más en este archivo; necesita la cuenta de servicio del párrafo siguiente.
 
 1. Publica antes la versión de Management con la migración V38 (registra la aplicación `stuvpayments` y la medida `ai.tokens`).
