@@ -34,7 +34,7 @@ case "$SVC" in
   management-api) REPO=management;     IMAGE=management-api;   KIND=api;;
   commerce-api)   REPO=stuvcommerce;   IMAGE=stuvcommerce-api; KIND=api;;
   einvoicing-api) REPO=einvoicing;     IMAGE=einvoicing-api;   KIND=api;;
-  stuvpayments-api) REPO=stuvpayments; IMAGE=stuvpayments-api; KIND=api;;
+  stuvpayments-api) REPO=stuvpayments-api; IMAGE=stuvpayments-api; KIND=api;;
   manager-web)    REPO=manager;        IMAGE=manager-web;      KIND=web;;
   einvoicing-web) REPO=einvoicing-app; IMAGE=einvoicing-web;   KIND=web;;
   *) die "servicio no soportado: $SVC";;
@@ -62,8 +62,6 @@ if [ "$BUILD" = 1 ]; then
   [ "$COMMIT" = "$(git rev-parse FETCH_HEAD)" ] || die "tu main tiene commits que no están en GitHub: súbelos antes"
   git log -1 --format='%h %s'
   if in_ecr; then die "la versión $VERSION ya existe en ECR y no se puede reemplazar: usa la siguiente, o --solo-desplegar"; fi
-
-  if [ "$REPO" = stuvpayments ]; then cd backend; fi   # ese repositorio también contiene la app de escritorio, en frontend/
 
   step "2/4 Pruebas y compilación"
   if [ "$KIND" = api ]; then

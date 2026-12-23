@@ -13,7 +13,7 @@ cd stuvvion-infra && git checkout main && git pull
 cd infra-terraform && terraform plan   # debe crear solo el repositorio stuvpayments-api
 terraform apply && cd ..
 aws s3 sync servidor-app/ s3://stuvvion-db-backups-prod/bootstrap/servidor-app/ --delete --exclude "*.env" --region us-east-1
-git clone https://github.com/stuvvion-corp/stuvpayments ../stuvpayments
+git clone https://github.com/stuvvion-corp/stuvpayments-api ../stuvpayments-api
 ```
 
 ## 3. Servidor: secretos y configuración
@@ -38,6 +38,10 @@ STUVPAY_TAG=0.0.0
 STUVPAY_PUBLIC_URL=https://pay.stuvvion.com
 STUVPAY_CORS_ALLOWED_ORIGINS=https://manager.stuvvion.com
 ```
+Para vender tokens de IA, añade también `STUVPAY_AI_SELLER_ORG_ID` (la organización de STUVVION, con su cuenta de Nuvei configurada) y `STUVPAY_AI_PACKAGES`, con el formato `tokens:centavos,tokens:centavos` y precios sin IVA. Vacíos, la IA no se vende. El gasto se suma al de StuvGraph: revisa `bedrock_monthly_budget_usd` en Terraform, que solo avisa.
+
+Los recordatorios usan `RESEND_API_KEY` y `ADMIN_MAIL_FROM`, los mismos de Management.
+
 Y agrega `stuvpayments` a `BACKUP_DATABASES`: sin eso, la base no se respalda.
 
 ## 4. Servidor: base de datos

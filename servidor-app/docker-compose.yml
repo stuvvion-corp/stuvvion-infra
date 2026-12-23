@@ -248,6 +248,14 @@ services:
       MANAGEMENT_JWKS_URI: ${MANAGEMENT_JWKS_URI:-}
       TENANT_JWT_ISSUER: ${TENANT_JWT_ISSUER:-stuvvion-management-tenant}
       API_DOCS_ENABLED: "false"
+      # Recordatorios: misma clave de Resend y remitente que management.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      MAIL_FROM: ${ADMIN_MAIL_FROM:-}
+      # IA: Bedrock con el rol IAM de la instancia, como graph-api. Los tokens los vende la organización indicada.
+      AWS_REGION: us-east-1
+      AI_CHAT_MODEL: ${AI_CHAT_MODEL:-us.amazon.nova-micro-v1:0}
+      AI_SELLER_ORG_ID: ${STUVPAY_AI_SELLER_ORG_ID:-}
+      AI_PACKAGES: ${STUVPAY_AI_PACKAGES:-}
     depends_on:
       postgres: { condition: service_healthy, required: false }   # only when COMPOSE_PROFILES=single-node
     healthcheck:
