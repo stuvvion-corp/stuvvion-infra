@@ -35,12 +35,17 @@ enable_profile() {
   render
   echo "COMPOSE_PROFILES ahora incluye ${prof}"
 }
+# Nginx resuelve los upstreams fijos (management, commerce, manager-web) solo al cargar: un contenedor recreado cambia de IP
+# y respondería 502 hasta recargar. La recarga no corta conexiones; si falla se avisa sin anular un despliegue ya sano.
+reload_nginx() {
+  docker compose exec -T nginx nginx -s reload || echo "AVISO: no se pudo recargar nginx; ejecuta: docker compose exec nginx nginx -s reload" >&2
+}
 set -a; . ./.env; set +a
 aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin "${ECR_REGISTRY}"
 docker compose pull "$SVC" $EXTRA
 docker compose up -d --remove-orphans "$SVC" $EXTRA
 for i in $(seq 1 30); do
-  [ "$(docker inspect -f '{{.State.Health.Status}}' "$(docker compose ps -q "$SVC")")" = healthy ] && { enable_profile; echo "deployed $SVC $TAG"; docker image prune -f >/dev/null; exit 0; }
+  [ "$(docker inspect -f '{{.State.Health.Status}}' "$(docker compose ps -q "$SVC")")" = healthy ] && { enable_profile; reload_nginx; echo "deployed $SVC $TAG"; docker image prune -f >/dev/null; exit 0; }
   sleep 10
 done
 echo "$SVC did not become healthy; roll back with: deploy.sh $SVC <previous-tag>" >&2; exit 1
