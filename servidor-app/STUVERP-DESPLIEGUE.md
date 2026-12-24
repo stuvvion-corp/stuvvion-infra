@@ -72,10 +72,12 @@ Después copia los archivos nuevos, emite el certificado (incluye `erp`) y recar
 Sin el secreto la API responde `503`; sin suscripción, `402` ("Producto no contratado"). Con la suscripción suspendida o cancelada solo permite consultar.
 
 ## 5. Mac: publicar
+Por etiqueta, con la función `release` de `LEVANTAR-TODO.md` (paso 8; antes, las variables de GitHub del paso 2):
 ```bash
-ops/release.sh stuverp-api 1.0.1
-ops/release.sh stuverp-web 1.0.0
+release stuverp v1.0.1
+release stuverp-app v1.0.0
 ```
+Sin Actions también sirve `ops/release.sh stuverp-api 1.0.1` y `ops/release.sh stuverp-web 1.0.0`.
 
 ## 6. Comprobar
 ```bash
