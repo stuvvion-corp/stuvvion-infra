@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Pulls one tagged image from ECR and restarts that service with health gating.
-# Usage: deploy.sh <management-api|commerce-api|einvoicing-api|einvoicing-web|stuvpayments-api|stuverp-api|stuverp-web|cms|graph-api|stuvgraph-app|manager-web> <tag>    (CI calls it through SSM)
+# Usage: deploy.sh <management-api|commerce-api|einvoicing-api|einvoicing-web|stuvpayments-api|stuverp-api|stuverp-web|graph-api|stuvgraph-app|manager-web> <tag>    (CI calls it through SSM)
 set -euo pipefail
 cd /opt/stuvvion
-SVC="${1:?usage: deploy.sh <management-api|commerce-api|einvoicing-api|einvoicing-web|stuvpayments-api|stuverp-api|stuverp-web|cms|graph-api|stuvgraph-app|manager-web> <tag>}"; TAG="${2:?tag}"
+SVC="${1:?usage: deploy.sh <management-api|commerce-api|einvoicing-api|einvoicing-web|stuvpayments-api|stuverp-api|stuverp-web|graph-api|stuvgraph-app|manager-web> <tag>}"; TAG="${2:?tag}"
 case "$SVC" in
   management-api) VAR=MANAGEMENT_TAG;   EXTRA="";;
   commerce-api)   VAR=COMMERCE_TAG;     EXTRA="";;
@@ -12,7 +12,6 @@ case "$SVC" in
   stuvpayments-api) VAR=STUVPAY_TAG;    EXTRA="";;
   stuverp-api)    VAR=ERP_TAG;          EXTRA="";;
   stuverp-web)    VAR=ERP_WEB_TAG;      EXTRA="";;
-  cms)            VAR=CMS_TAG;          EXTRA="cms-queue cms-scheduler";;
   graph-api)      VAR=GRAPH_TAG;        EXTRA="";;
   stuvgraph-app)  VAR=STUVGRAPH_APP_TAG; EXTRA="";;
   manager-web)    VAR=MANAGER_WEB_TAG;  EXTRA="";;

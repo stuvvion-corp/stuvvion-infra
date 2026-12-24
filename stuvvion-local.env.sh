@@ -13,7 +13,6 @@ DB_HOST=postgres
 ECR_REGISTRY=360992044542.dkr.ecr.us-east-1.amazonaws.com
 MANAGEMENT_TAG=0.0.0
 COMMERCE_TAG=0.0.0
-CMS_TAG=0.0.0
 
 DB_SUPERUSER_PASSWORD=$(gen_sec)
 DB_MIGRATOR_PASSWORD=$(gen_sec)
@@ -24,12 +23,10 @@ COMMERCE_DB_MIGRATOR_PASSWORD=$(gen_sec)
 CMS_DB_PASSWORD=$(gen_sec)
 
 REDIS_MGMT_PASSWORD=$(gen_sec)
-REDIS_APPS_PASSWORD=$(gen_sec)
 METRICS_PASSWORD=$(gen_sec)
 
 CORS_ALLOWED_ORIGINS=https://manager.stuvvion.com,https://www.stuvvion.com
 COMMERCE_CORS_ALLOWED_ORIGINS=https://shop.stuvvion.com
-CMS_APP_URL=https://cms.stuvvion.com
 
 ADMIN_JWT_PRIVATE_KEY="${ADMIN_JWT_KEY_LINE}"
 ADMIN_MFA_ENCRYPTION_KEY=$(gen_sec)
@@ -62,7 +59,6 @@ MANAGEMENT_CLIENT_SECRET=$(gen_sec)
 TENANT_JWT_ISSUER=https://api.stuvvion.com
 PAYMENTS_GATEWAY=stub
 
-CMS_APP_KEY=base64:$(openssl rand -base64 32 | tr -d '\n')
 
 NODE_NAME=single
 BACKUP_BUCKET=stuvvion-db-backups-prod
