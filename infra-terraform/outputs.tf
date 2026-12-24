@@ -23,3 +23,4 @@ output "dns_records_to_create" {
     "manager.<domain>  A" = aws_eip.app.public_ip
   }
 }
+output "media_cdn_url" { value = var.enable_media_cdn ? "https://${aws_cloudfront_distribution.media[0].domain_name}" : "" }

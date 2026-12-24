@@ -122,6 +122,24 @@ data "aws_iam_policy_document" "media_tls" {
       values   = ["false"]
     }
   }
+  # La CDN, si está activa, solo lee los archivos de StuvGraph.
+  dynamic "statement" {
+    for_each = var.enable_media_cdn ? [1] : []
+    content {
+      sid       = "AllowMediaCdnRead"
+      actions   = ["s3:GetObject"]
+      resources = ["${aws_s3_bucket.media.arn}/projects/*"]
+      principals {
+        type        = "Service"
+        identifiers = ["cloudfront.amazonaws.com"]
+      }
+      condition {
+        test     = "StringEquals"
+        variable = "AWS:SourceArn"
+        values   = [aws_cloudfront_distribution.media[0].arn]
+      }
+    }
+  }
 }
 resource "aws_s3_bucket_policy" "media" {
   bucket     = aws_s3_bucket.media.id

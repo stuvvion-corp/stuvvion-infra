@@ -173,3 +173,9 @@ variable "monitoring_alert_email" {
   type        = string
   default     = ""
 }
+
+variable "enable_media_cdn" {
+  type        = bool
+  default     = false
+  description = "Crea la distribución CloudFront de las imágenes públicas de StuvGraph. Tiene coste por tráfico. Después: MEDIA_CDN_URL en el .env del servidor."
+}

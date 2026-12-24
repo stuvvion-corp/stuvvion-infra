@@ -394,6 +394,7 @@ services:
       STUVGRAPH_ENCRYPTION_KEY: ${STUVGRAPH_ENCRYPTION_KEY:-}
       MEDIA_BUCKET: ${MEDIA_BUCKET:-}
       MEDIA_PUBLIC_BASE_URL: ${MEDIA_PUBLIC_BASE_URL:-}
+      MEDIA_CDN_URL: ${MEDIA_CDN_URL:-}
     depends_on:
       postgres: { condition: service_healthy, required: false }   # only when COMPOSE_PROFILES=single-node
     healthcheck:
