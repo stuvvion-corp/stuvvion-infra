@@ -85,16 +85,23 @@ docker compose ps --format '{{.Service}} {{.Status}}'
 
 Libera unos 960 MB de límite de memoria. Deja `CMS_*` y `REDIS_APPS_PASSWORD` en `.env`: Compose los exige aunque el perfil esté apagado.
 
-## Volver atrás [Servidor]
+## Eliminado de la infraestructura
+
+Los servicios `cms`, `cms-queue`, `cms-scheduler` y `redis-apps` ya no están en `docker-compose.yml` ni en `deploy.sh`. Para quitar los contenedores de un servidor que aún tiene el archivo anterior:
 
 ```bash
 cd /opt/stuvvion
-cp config/nginx.conf.bak-<fecha> config/nginx.conf && cp docker-compose.yml.bak-<fecha> docker-compose.yml
-docker compose up -d redis-apps cms cms-queue cms-scheduler
-docker compose up -d --no-deps --force-recreate nginx
+docker compose --profile cms-legacy rm -sf cms-scheduler cms-queue cms redis-apps
+docker images --format '{{.Repository}}:{{.Tag}}' | grep /stuvgraph-cms: | xargs -r docker image rm
 ```
 
-## Más adelante
+Se conservan la base `stuvgraph`, `/opt/stuvvion/data/cms-storage`, las imágenes en ECR y la variable `CMS_DB_PASSWORD`.
 
-Tras unas semanas sin incidencias se pueden borrar los contenedores, los servicios del compose, las variables `CMS_*`, el repositorio de ECR y archivar
-`stuvgraph-cms`. Es irreversible para la vuelta atrás, así que va en otro cambio.
+## Volver atrás [Servidor]
+
+Hay que recuperar `docker-compose.yml` y `config/nginx.conf` anteriores (del historial de git o de los `.antes`) y las variables `CMS_*` y `REDIS_APPS_PASSWORD` en `.env`. Después:
+
+```bash
+docker compose --profile cms-legacy up -d redis-apps cms cms-queue cms-scheduler
+docker compose up -d --no-deps --force-recreate nginx
+```

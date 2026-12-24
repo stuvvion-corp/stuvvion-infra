@@ -1,5 +1,5 @@
 # STUVVION · Nodo APP · /opt/stuvvion/docker-compose.yml
-# Runs: Nginx (public TLS gateway, static front-ends) · Management API · StuvCommerce API · StuvGraph CMS + queue · StuvGraph 2 API · Redis x2.
+# Runs: Nginx (public TLS gateway, static front-ends) · Management API · StuvCommerce API · StuvGraph API · Redis.
 # Two modes, chosen ONLY in .env with COMPOSE_PROFILES:
 #   COMPOSE_PROFILES=single-node  → one server: PostgreSQL 17 and Uptime Kuma run here too (DB_HOST=postgres).
 #   COMPOSE_PROFILES=             → two servers: PostgreSQL lives on the DB node (DB_HOST=<db private IP>).
@@ -12,32 +12,6 @@ x-hardening: &hardening
   logging:
     driver: json-file
     options: { max-size: "10m", max-file: "3" }
-
-# Shared by cms, cms-queue and cms-scheduler (same image, same settings).
-x-cms-env: &cms-env
-  APP_ENV: production
-  APP_KEY: ${CMS_APP_KEY:?}
-  APP_URL: ${CMS_APP_URL:?}
-  LOG_CHANNEL: stderr
-  DB_CONNECTION: pgsql
-  DB_HOST: ${DB_HOST:?}
-  DB_PORT: "5432"
-  DB_DATABASE: stuvgraph
-  DB_USERNAME: stuvgraph_app
-  DB_PASSWORD: ${CMS_DB_PASSWORD:?}
-  CACHE_STORE: redis
-  QUEUE_CONNECTION: redis
-  REDIS_HOST: redis-apps
-  REDIS_PASSWORD: ${REDIS_APPS_PASSWORD:?}
-  TENANCY_ENABLED: "false"
-  # Management (service account `stuvvion-stuvgraph`, app_key stuvgraph). Empty secret = integration off (no SSO, entitlements or usage reports).
-  MANAGEMENT_API_URL: http://management-api:8080
-  MANAGEMENT_TOKEN_URL: http://management-api:8080/api/v1/oauth/token
-  MANAGEMENT_APP_KEY: stuvgraph
-  MANAGEMENT_CLIENT_ID: ${CMS_MANAGEMENT_CLIENT_ID:-stuvvion-stuvgraph}
-  MANAGEMENT_CLIENT_SECRET: ${CMS_MANAGEMENT_CLIENT_SECRET:-}
-  # Where the CMS sends people to sign in (/apps/stuvgraph/open on Manager). Manager hosts the customer portal.
-  MANAGEMENT_PORTAL_URL: ${CUSTOMER_PORTAL_URL:-${ADMIN_APP_URL:-}}
 
 services:
   nginx:
@@ -349,70 +323,7 @@ services:
       retries: 3
     deploy: { resources: { limits: { cpus: "0.20", memory: 96M } } }
 
-  # RETIRADO: el CMS Laravel solo arranca con el perfil `cms-legacy` (vuelta atrás). Ver servidor-app/RETIRO-CMS-LARAVEL.md.
-  # Sus datos (base `stuvgraph` y /opt/stuvvion/data/cms-storage) NO se borran.
-  # StuvGraph CMS: ONE image (Nginx + PHP-FPM, HTTP 8080). The same tag runs the web, the queue and the scheduler.
-  # Only `cms` runs migrations, storage:link and caches at start (AUTORUN_ENABLED=true).
-  cms:
-    <<: *hardening
-    profiles: ["cms-legacy"]
-    image: ${ECR_REGISTRY:?}/stuvvion/stuvgraph-cms:${CMS_TAG:?}
-    environment:
-      <<: *cms-env
-      APP_DEBUG: "false"
-      SESSION_DRIVER: redis
-      SESSION_SECURE_COOKIE: "true"
-      LIGHTHOUSE_SECURITY_DISABLE_INTROSPECTION: "true"
-      AUTORUN_ENABLED: "true"
-      AUTORUN_LARAVEL_ROUTE_CACHE: "false"   # route:cache was optional in the previous image; keep the start from failing on it
-    volumes: ["/opt/stuvvion/data/cms-storage:/var/www/html/storage/app"]   # uploads/media survive redeploys (owner uid 82)
-    depends_on:
-      redis-apps: { condition: service_healthy }
-      postgres: { condition: service_healthy, required: false }   # only when COMPOSE_PROFILES=single-node
-    healthcheck:
-      test: ["CMD-SHELL", "curl -fs http://127.0.0.1:8080/up || exit 1"]
-      interval: 30s
-      timeout: 5s
-      retries: 5
-      start_period: 90s
-    deploy: { resources: { limits: { cpus: "0.60", memory: 512M }, reservations: { memory: 256M } } }
-
-  cms-queue:
-    <<: *hardening
-    profiles: ["cms-legacy"]
-    image: ${ECR_REGISTRY:?}/stuvvion/stuvgraph-cms:${CMS_TAG:?}
-    command: ["php", "/var/www/html/artisan", "queue:work", "--sleep=3", "--tries=3", "--max-time=3600"]
-    stop_signal: SIGTERM
-    environment:
-      <<: *cms-env
-      AUTORUN_ENABLED: "false"
-    volumes: ["/opt/stuvvion/data/cms-storage:/var/www/html/storage/app"]
-    depends_on:
-      cms: { condition: service_healthy }
-    healthcheck:
-      test: ["CMD", "healthcheck-queue"]
-      start_period: 20s
-    deploy: { resources: { limits: { cpus: "0.25", memory: 192M } } }
-
-  # Scheduled tasks: management:report-usage, management:sync-entitlements, observability:*, model:prune, seo:*.
-  cms-scheduler:
-    <<: *hardening
-    profiles: ["cms-legacy"]
-    image: ${ECR_REGISTRY:?}/stuvvion/stuvgraph-cms:${CMS_TAG:?}
-    command: ["php", "/var/www/html/artisan", "schedule:work"]
-    stop_signal: SIGTERM
-    environment:
-      <<: *cms-env
-      AUTORUN_ENABLED: "false"
-    volumes: ["/opt/stuvvion/data/cms-storage:/var/www/html/storage/app"]
-    depends_on:
-      cms: { condition: service_healthy }
-    healthcheck:
-      test: ["CMD", "healthcheck-schedule"]
-      start_period: 20s
-    deploy: { resources: { limits: { cpus: "0.15", memory: 128M } } }
-
-  # StuvGraph 2 (stuvgraph-api, Spring Boot WebFlux + Bedrock). Sustituye al CMS Laravel.
+  # StuvGraph 2 (stuvgraph-api, Spring Boot WebFlux + Bedrock).
   # Nginx lo publica en https://cms.<dominio>/v2/ . Bedrock usa el rol IAM de la instancia (sin claves).
   graph-api:
     <<: *hardening
@@ -503,21 +414,6 @@ services:
     environment: { REDIS_PASSWORD: "${REDIS_MGMT_PASSWORD:?}" }
     deploy: { resources: { limits: { cpus: "0.15", memory: 160M } } }
 
-  # Queues and sessions of StuvGraph CMS: noeviction (never drop jobs).
-  redis-apps:
-    <<: *hardening
-    profiles: ["cms-legacy"]
-    image: redis:7-alpine
-    command: ["redis-server", "--requirepass", "${REDIS_APPS_PASSWORD:?}", "--appendonly", "yes", "--maxmemory", "96mb", "--maxmemory-policy", "noeviction"]
-    volumes: ["/opt/stuvvion/data/redis-apps:/data"]
-    healthcheck:
-      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-    environment: { REDIS_PASSWORD: "${REDIS_APPS_PASSWORD:?}" }
-    deploy: { resources: { limits: { cpus: "0.15", memory: 128M } } }
-
   # ---- single-node profile: PostgreSQL and Uptime Kuma on this server (remove when DB node exists) ----
   postgres:
     <<: *hardening
@@ -534,6 +430,7 @@ services:
       DB_READONLY_PASSWORD: ${DB_READONLY_PASSWORD:?}
       COMMERCE_DB_APP_PASSWORD: ${COMMERCE_DB_APP_PASSWORD:?}
       COMMERCE_DB_MIGRATOR_PASSWORD: ${COMMERCE_DB_MIGRATOR_PASSWORD:?}
+      # Laravel ya no existe, pero su base `stuvgraph` se conserva. No quitar esta línea ni la variable: cambiarla recrea PostgreSQL.
       CMS_DB_PASSWORD: ${CMS_DB_PASSWORD:?}
       STUVGRAPH_API_DB_APP_PASSWORD: ${STUVGRAPH_API_DB_APP_PASSWORD:-}
       STUVGRAPH_API_DB_MIGRATOR_PASSWORD: ${STUVGRAPH_API_DB_MIGRATOR_PASSWORD:-}
