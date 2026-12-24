@@ -91,9 +91,11 @@ docker compose restart nginx
 Compara antes los `.bak` con lo nuevo, por si el servidor tenía cambios que no están en el repositorio.
 
 ## 6. Mac: publicar
+Por etiqueta, con la función `release` de `LEVANTAR-TODO.md` (pasos 2 y 8):
 ```bash
-ops/release.sh stuvpayments-api 1.0.0
+release stuvpayments-api v1.0.0
 ```
+Sin Actions también sirve `ops/release.sh stuvpayments-api 1.0.0`.
 Tras el primer arranque sano, `deploy.sh` añade el perfil `stuvpayments` a `COMPOSE_PROFILES`.
 
 ## 7. Comprobar
