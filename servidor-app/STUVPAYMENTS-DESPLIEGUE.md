@@ -1,10 +1,13 @@
 # Despliegue de stuvpayments-api (STUVVION PAYMENTS)
 
-Dominio: `pay.stuvvion.com`. Sirve la página de pago (`/p/…`), los QR de cobro (`/q/…`), los avisos de Nuvei (`/webhooks/nuvei/…`) y la API (`/api/v1/…`).
+Dos dominios, el mismo contenedor:
+
+- `pay.stuvvion.com`: lo que ve quien paga. Página de pago (`/p/…`), QR de cobro (`/q/…`) y avisos de Nuvei (`/webhooks/nuvei/…`). `STUVPAY_PUBLIC_URL` apunta aquí.
+- `payments.stuvvion.com`: la API (`/api/v1/…`) que usa la app de escritorio. Los instaladores se crean con `-Pstuvvion.env=prod -Pstuvvion.prod.apiBaseUrl=https://payments.stuvvion.com -Pstuvvion.prod.authBaseUrl=https://api.stuvvion.com`.
 Se hace una sola vez, en este orden. Las versiones siguientes solo necesitan el paso 6.
 
 ## 1. DNS
-En IONOS, registro A `pay` → IP del servidor. Espera a que `dig +short pay.stuvvion.com` la devuelva.
+En IONOS, registros A `pay` y `payments` → IP del servidor. Espera a que `dig +short` devuelva esa IP para los dos; sin ambos el certificado no se emite.
 
 ## 2. Mac: repositorio de imágenes y archivos
 `stuvpayments-api` ya está en `infra-terraform/variables.tf`. Si tu `terraform.tfvars` define su propia lista de repositorios, añádelo también ahí.
@@ -82,7 +85,7 @@ aws s3 cp --recursive s3://stuvvion-db-backups-prod/bootstrap/servidor-app/ /opt
 sed -i "s/your-domain\.com/stuvvion.com/g" config/nginx.conf && chmod 750 scripts/*.sh
 ./scripts/render-env.sh
 docker compose exec nginx nginx -t
-sudo bash scripts/issue-cert.sh stuvvion.com <correo>   # detiene Nginx unos segundos; incluye pay.stuvvion.com
+sudo bash scripts/issue-cert.sh stuvvion.com <correo>   # detiene Nginx unos segundos; incluye pay y payments
 docker compose restart nginx
 ```
 Compara antes los `.bak` con lo nuevo, por si el servidor tenía cambios que no están en el repositorio.
@@ -95,7 +98,7 @@ Tras el primer arranque sano, `deploy.sh` añade el perfil `stuvpayments` a `COM
 
 ## 7. Comprobar
 ```bash
-curl -s -o /dev/null -w "%{http_code}\n" https://pay.stuvvion.com/api/v1/obligations   # 401
+curl -s -o /dev/null -w "%{http_code}\n" https://payments.stuvvion.com/api/v1/obligations   # 401
 curl -s -o /dev/null -w "%{http_code}\n" https://pay.stuvvion.com/p/no-existe          # 404
 ```
 Después, un cobro completo con una cuenta de Nuvei en `TEST` antes de poner ninguna en `LIVE`. El `callbackUrl` que devuelve `PUT /api/v1/nuvei-account` es la dirección de avisos que hay que registrar en Nuvei.

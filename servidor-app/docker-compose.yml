@@ -237,7 +237,7 @@ services:
       start_period: 90s
     deploy: { resources: { limits: { cpus: "0.60", memory: 512M }, reservations: { memory: 320M } } }
 
-  # STUVVION PAYMENTS (STUV COLLECT): página de pago, avisos de Nuvei y API en pay.<dominio>. Ver STUVPAYMENTS-DESPLIEGUE.md.
+  # STUVVION PAYMENTS (STUV COLLECT): página de pago, avisos de Nuvei en pay.<dominio>; API de la app en payments.<dominio>. Ver STUVPAYMENTS-DESPLIEGUE.md.
   stuvpayments-api:
     <<: *hardening
     profiles: [stuvpayments]   # opcional: deploy.sh lo añade a COMPOSE_PROFILES tras el primer despliegue sano
