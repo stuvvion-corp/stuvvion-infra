@@ -298,6 +298,57 @@ services:
       retries: 3
     deploy: { resources: { limits: { cpus: "0.20", memory: 96M } } }
 
+  # StuvERP (repos stuvvion-corp/stuverp y stuverp-app). Web y /api/ en erp.<dominio>. Sin Redis: el ERP no guarda nada en él.
+  # La base `stuverp` se crea a mano (STUVERP-DESPLIEGUE.md): así no se recrea el contenedor de PostgreSQL.
+  stuverp-api:
+    <<: *hardening
+    profiles: [stuverp]   # opcional: deploy.sh lo añade a COMPOSE_PROFILES tras el primer despliegue sano
+    image: ${ECR_REGISTRY:?}/stuvvion/stuverp-api:${ERP_TAG:-unset}
+    environment:
+      JAVA_OPTS: "-XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError -XX:+UseSerialGC -Xss512k"
+      POSTGRES_HOST: ${DB_HOST:-}
+      POSTGRES_DB: stuverp
+      POSTGRES_USER: stuverp_app
+      POSTGRES_PASSWORD: ${ERP_DB_PASSWORD:-}
+      APP_DB_REPLICA_HOST: ${DB_HOST:-}
+      R2DBC_URL: r2dbc:postgresql://${DB_HOST:-}:5432/stuverp
+      R2DBC_READ_URL: r2dbc:postgresql://${DB_HOST:-}:5432/stuverp
+      # Pocas conexiones: PostgreSQL (max_connections=100) lo comparten todas las aplicaciones.
+      APP_DB_POOL_INITIAL_SIZE: "1"
+      APP_DB_POOL_MAX_SIZE: "6"
+      SPRING_R2DBC_POOL_INITIAL_SIZE: "1"
+      SPRING_R2DBC_POOL_MAX_SIZE: "4"
+      CORS_ALLOWED_ORIGINS: ${ERP_CORS_ALLOWED_ORIGINS:-}
+      MANAGEMENT_JWKS_URI: ${MANAGEMENT_JWKS_URI:-}
+      MANAGEMENT_BASE_URL: ${MANAGEMENT_API_URL:-}
+      MANAGEMENT_TOKEN_URL: ${MANAGEMENT_TOKEN_URL:-}
+      MANAGEMENT_CLIENT_ID: ${ERP_MANAGEMENT_CLIENT_ID:-stuvvion-stuverp}
+      MANAGEMENT_CLIENT_SECRET: ${ERP_MANAGEMENT_CLIENT_SECRET:-}
+      APP_ENCRYPTION_KEY: ${ERP_ENCRYPTION_KEY:-}
+      APP_HR_ENCRYPTION_KEY: ${ERP_HR_ENCRYPTION_KEY:-}
+      MANAGEMENT_HEALTH_REDIS_ENABLED: "false"
+      MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED: "false"
+    depends_on:
+      postgres: { condition: service_healthy, required: false }   # only when COMPOSE_PROFILES=single-node
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://127.0.0.1:8080/actuator/health/readiness || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+    deploy: { resources: { limits: { cpus: "0.60", memory: 768M }, reservations: { memory: 384M } } }
+
+  stuverp-web:
+    <<: *hardening
+    profiles: [stuverp]
+    image: ${ECR_REGISTRY:?}/stuvvion/stuverp-web:${ERP_WEB_TAG:-unset}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    deploy: { resources: { limits: { cpus: "0.20", memory: 96M } } }
+
   # RETIRADO: el CMS Laravel solo arranca con el perfil `cms-legacy` (vuelta atrás). Ver servidor-app/RETIRO-CMS-LARAVEL.md.
   # Sus datos (base `stuvgraph` y /opt/stuvvion/data/cms-storage) NO se borran.
   # StuvGraph CMS: ONE image (Nginx + PHP-FPM, HTTP 8080). The same tag runs the web, the queue and the scheduler.
