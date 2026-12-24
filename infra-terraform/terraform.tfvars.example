@@ -24,3 +24,7 @@ enable_db_node    = false
 app_instance_type = "t4g.large"
 # Pricing: buy the EC2 Instance Savings Plan (t4g family, 3 years, no upfront) in the AWS console. Terraform cannot buy it.
 # Phase 2: enable_db_node = true and app_instance_type = "t4g.medium", then follow docs/MIGRACION_UN_SERVIDOR_A_DOS_NODOS.md.
+
+# Monitor externo (monitoring.tf). Actívalo después del primer despliegue sano y confirma el correo que envía AWS.
+# monitored_hosts        = { payments = "pay.stuvvion.com" }
+# monitoring_alert_email = "alertas@your-domain.com"
