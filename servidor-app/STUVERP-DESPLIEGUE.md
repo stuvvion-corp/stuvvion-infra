@@ -3,7 +3,7 @@
 Un dominio, `erp.stuvvion.com`: la web en `/` y la API en `/api/`, en el mismo origen. La persona inicia sesión contra Management (`api.stuvvion.com`).
 El ERP usa la base `stuverp` del mismo PostgreSQL y no necesita Redis.
 
-> **Pendiente conocido:** el ERP **todavía no comprueba el plan**. Cualquier cuenta de cliente de STUVVION puede usarlo, cada una viendo solo sus datos.
+> Solo entra quien tiene el ERP contratado (paso 4b). Fusiona antes el PR 46 de `stuverp`, que añade ese control: **no publiques una versión anterior**.
 
 Se hace una vez, en este orden. Las versiones siguientes solo necesitan el paso 5.
 
@@ -29,9 +29,9 @@ Publicando con `ops/release.sh` no hace falta nada en GitHub. Para publicar con 
 | `ERP_DB_PASSWORD` | `openssl rand -hex 32` |
 | `ERP_ENCRYPTION_KEY` | `openssl rand -base64 32` (guarda una copia fuera del servidor) |
 | `ERP_HR_ENCRYPTION_KEY` | `openssl rand -base64 32` (guarda una copia: cifra los datos bancarios) |
-| `ERP_MANAGEMENT_CLIENT_SECRET` | vacío por ahora: `ERP_MANAGEMENT_CLIENT_SECRET=` en `config.env` o `.env` |
+| `ERP_MANAGEMENT_CLIENT_SECRET` | el secreto de la cuenta de servicio del paso 4b |
 
-Los tres primeros van en SSM (`/stuvvion/prod/<NOMBRE>`) si usas `config.env`, o en `.env` si no.
+Los cuatro van en SSM (`/stuvvion/prod/<NOMBRE>`) si usas `config.env`, o en `.env` si no.
 
 Añade a `config.env` (o `.env`):
 ```
@@ -63,6 +63,13 @@ unset P
 La API crea sus tablas al arrancar. `erp_tenant` es el rol con seguridad por fila: cada petición solo ve su organización.
 
 Después copia los archivos nuevos, emite el certificado (incluye `erp`) y recarga Nginx: `LEVANTAR-TODO.md`, paso 5.
+
+## 4b. Management: cuenta de servicio y plan
+1. Crea la cuenta de servicio `stuvvion-stuverp` con `appKey=stuverp` y los permisos `entitlements:read usage:write` (`docs/SERVICE_ACCOUNTS.md` de Management). El secreto se muestra una sola vez: es `ERP_MANAGEMENT_CLIENT_SECRET`.
+2. Crea y publica un plan de `stuverp` con `module.erp=true`, `erp.companies.max` y `erp.users.max`.
+3. Suscribe a ese plan a las organizaciones que lo contraten, incluida la tuya para probar.
+
+Sin el secreto la API responde `503`; sin suscripción, `402` ("Producto no contratado"). Con la suscripción suspendida o cancelada solo permite consultar.
 
 ## 5. Mac: publicar
 ```bash

@@ -5,6 +5,8 @@ Faltan: **StuvERP**, **StuvPayments** y **retirar el CMS Laravel**. Sigue el ord
 
 Como al final se copia el `nginx.conf` completo (que ya permite los formularios de Nuvei), **no hace falta** el cambio de una sola línea de la publicación de Nuvei.
 
+**Antes de empezar:** fusiona el PR 46 de `stuverp` (exige tener el ERP contratado) junto con los demás. No publiques StuvERP sin él.
+
 ## 1. IONOS
 Registros A `pay`, `payments` y `erp` → IP del servidor. Comprueba con `dig +short erp.stuvvion.com` (y los otros dos).
 
@@ -18,7 +20,7 @@ for r in stuvpayments-api stuverp stuverp-app; do [ -d ../$r ] || git clone http
 ```
 
 ## 3. Servidor: secretos, variables y bases de datos
-Haz los pasos 3 y 4 de `STUVPAYMENTS-DESPLIEGUE.md` y los pasos 3 y 4 de `STUVERP-DESPLIEGUE.md`. No copies todavía ningún archivo.
+Haz los pasos 3 y 4 de `STUVPAYMENTS-DESPLIEGUE.md` y los pasos 4b, 3 y 4 de `STUVERP-DESPLIEGUE.md` (4b primero: de ahí sale un secreto). No copies todavía ningún archivo.
 
 ## 4. Servidor: respaldo e importación del CMS antiguo
 Pasos 1 y 2 de `RETIRO-CMS-LARAVEL.md`. La importación debe terminar con código `0`; con `3` revisa `warnings` antes de seguir.
