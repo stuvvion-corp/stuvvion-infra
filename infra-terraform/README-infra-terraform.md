@@ -62,3 +62,12 @@ Cuando `aws s3 ls` muestre el estado y el plan sea correcto, borra `terraform.tf
 ## Estado
 
 Aplicado en producción (fase 1), estado en S3. IMDS: el nodo APP usa hop limit 2 porque `graph-api` obtiene desde Docker las credenciales del rol de la instancia (Bedrock y bucket de media); el nodo DB usa 1. Antes de cada `apply`, el `plan` no debe mostrar `replace` ni `destroy`.
+
+## CDN de medios (opcional)
+
+`enable_media_cdn = true` en `terraform.tfvars` crea una distribución CloudFront que lee `projects/*` del bucket de medios (sigue privado). Tras el `apply`:
+
+1. Copia la salida `media_cdn_url` en `MEDIA_CDN_URL` del `.env` del servidor.
+2. `docker compose up -d --no-deps graph-api`.
+
+Solo las imágenes de mapa de bits pasan por la CDN; SVG, PDF y vídeo siguen con URL prefirmada. Un archivo borrado puede seguir en la caché hasta un día. Para volver atrás, vacía `MEDIA_CDN_URL`.
