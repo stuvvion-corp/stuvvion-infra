@@ -161,3 +161,15 @@ variable "media_cors_origins" {
   default     = ["https://manager.stuvvion.com", "https://cms.stuvvion.com", "https://studio.stuvvion.com"]
   description = "Orígenes del navegador que suben archivos directo a S3 con URLs prefirmadas (PUT)."
 }
+
+variable "monitored_hosts" {
+  description = "Servicios que vigila el monitor externo: nombre = dominio. Cada uno responde en /actuator/health."
+  type        = map(string)
+  default     = {}
+}
+
+variable "monitoring_alert_email" {
+  description = "Correo que recibe las alarmas del monitor externo."
+  type        = string
+  default     = ""
+}

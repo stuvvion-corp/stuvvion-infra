@@ -1,6 +1,6 @@
 # Despliegue de stuvpayments-api (STUVVION PAYMENTS)
 
-Dominio: `pay.stuvvion.com`. Sirve la página de pago (`/p/…`), los avisos de Nuvei (`/webhooks/nuvei/…`) y la API (`/api/v1/…`).
+Dominio: `pay.stuvvion.com`. Sirve la página de pago (`/p/…`), los QR de cobro (`/q/…`), los avisos de Nuvei (`/webhooks/nuvei/…`) y la API (`/api/v1/…`).
 Se hace una sola vez, en este orden. Las versiones siguientes solo necesitan el paso 6.
 
 ## 1. DNS
@@ -99,3 +99,14 @@ curl -s -o /dev/null -w "%{http_code}\n" https://pay.stuvvion.com/p/no-existe   
 Después, un cobro completo con una cuenta de Nuvei en `TEST` antes de poner ninguna en `LIVE`. El `callbackUrl` que devuelve `PUT /api/v1/nuvei-account` es la dirección de avisos que hay que registrar en Nuvei.
 
 Para volver atrás: `ops/release.sh stuvpayments-api <version-anterior> --solo-desplegar`.
+
+## Monitor externo y alarmas
+
+Cuando el servicio ya responda, en `infra-terraform/terraform.tfvars`:
+
+```
+monitored_hosts        = { payments = "pay.stuvvion.com" }
+monitoring_alert_email = "tu-correo"
+```
+
+`terraform plan` debe mostrar solo el chequeo de Route 53, la alarma, el tema SNS y la suscripción. Tras `apply`, confirma el correo que envía AWS: sin eso no llega ninguna alarma. Para probarlo, detén el contenedor unos minutos. Avisa cuando el servicio deja de responder `UP` desde fuera y cuando se recupera. Su costo está en la [tarifa de Route 53](https://aws.amazon.com/route53/pricing/) (chequeo HTTPS con búsqueda de texto) más la alarma de CloudWatch.
