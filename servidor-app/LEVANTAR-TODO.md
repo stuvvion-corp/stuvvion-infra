@@ -19,8 +19,8 @@ for r in stuverp stuverp-app stuvpayments-api; do
   grep -q "\"stuvvion-corp/$r\"" terraform.tfvars || R=$r ID=$(gh api repos/stuvvion-corp/$r --jq .id) \
     perl -i -pe 's/^(\s*github_repositories\s*=\s*\{.*)$/$1\n  "stuvvion-corp\/$ENV{R}" = "$ENV{ID}"/' terraform.tfvars
 done
-grep -A20 github_repositories terraform.tfvars   # deben verse los tres
-terraform plan     # crea stuverp-web (y repos que falten) y actualiza el rol de despliegue; no destruye nada
+grep -A20 github_repositories terraform.tfvars
+terraform plan
 terraform apply
 ROLE=$(terraform output -raw github_deploy_role_arn); NODE=$(terraform output -raw app_instance_id)
 for r in stuverp stuverp-app stuvpayments-api; do
@@ -30,6 +30,8 @@ done
 cd ..
 aws s3 sync servidor-app/ s3://stuvvion-db-backups-prod/bootstrap/servidor-app/ --delete --exclude "*.env" --region us-east-1
 ```
+
+En `grep` deben verse los tres repositorios. `terraform plan` crea `stuverp-web` (y los que falten) y actualiza el rol de despliegue: **no debe destruir nada**; si destruye algo, no apliques.
 
 ## 3. Secretos
 Mira en el servidor cuál es tu caso: `ls /opt/stuvvion/config.env`.
