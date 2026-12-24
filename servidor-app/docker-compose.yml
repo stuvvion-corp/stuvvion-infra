@@ -122,6 +122,11 @@ services:
       NUVEI_JS_ENV: ${NUVEI_JS_ENV:-stg}
       NUVEI_CLIENT_APP_CODE: ${NUVEI_CLIENT_APP_CODE:-}
       NUVEI_CLIENT_APP_KEY: ${NUVEI_CLIENT_APP_KEY:-}
+      # Formulario de tarjeta propio: true SOLO con la certificación PCI DSS.
+      NUVEI_PCI_DIRECT_CARD_ENABLED: ${NUVEI_PCI_DIRECT_CARD_ENABLED:-false}
+      # Cierres de Medianet y DataFast (Guayaquil): después el reembolso lo hace el banco.
+      NUVEI_REVERSAL_CUTOFFS: ${NUVEI_REVERSAL_CUTOFFS:-17:00,17:50}
+      BILLING_RENEWAL_NOTICE_BEFORE: ${BILLING_RENEWAL_NOTICE_BEFORE:-P3D}
       PAYMENTS_REFUND_WINDOW: ${PAYMENTS_REFUND_WINDOW:-PT48H}
       # Factura electrónica de lo que cobra STUVVION (EINVOICING-DESPLIEGUE.md, paso 7). Encendida exige los dos UUID.
       BILLING_EINVOICING_ENABLED: ${BILLING_EINVOICING_ENABLED:-false}
