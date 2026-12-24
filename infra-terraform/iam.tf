@@ -57,11 +57,15 @@ resource "aws_iam_role_policy" "bedrock_invoke" {
   role   = aws_iam_role.node.id
   policy = data.aws_iam_policy_document.bedrock_invoke.json
 }
-# StuvGraph 2 firma URLs de subida/descarga y verifica/borra objetos del bucket de medios. Nada más.
+# Medios: StuvGraph 2 usa `projects/` (URLs firmadas, verificar y borrar) y StuvCommerce `commerce/` (guardar y leer fotos). Nada más.
 data "aws_iam_policy_document" "s3_media" {
   statement {
     actions   = ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"]
     resources = ["${aws_s3_bucket.media.arn}/projects/*"]
+  }
+  statement {
+    actions   = ["s3:PutObject", "s3:GetObject"]
+    resources = ["${aws_s3_bucket.media.arn}/commerce/*"]
   }
   # Sin ListBucket, S3 responde 403 (no 404) al HEAD de un objeto inexistente.
   statement {

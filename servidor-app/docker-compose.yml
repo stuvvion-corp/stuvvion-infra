@@ -168,6 +168,10 @@ services:
       # Correos de los pedidos: misma clave de Resend que management. Solo la dirección; el nombre visible es el de cada comercio.
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       MAIL_FROM: ${COMMERCE_MAIL_FROM:-${ADMIN_MAIL_FROM:-}}
+      # Fotos de producto: mismo bucket privado de medios, prefijo commerce/. Sin las dos variables, la subida responde 503.
+      MEDIA_BUCKET: ${MEDIA_BUCKET:-}
+      MEDIA_PUBLIC_URL: ${COMMERCE_PUBLIC_URL:-}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
       # Factura electrónica por pedido. Sin las tres variables, apagada. Ver STUVCOMMERCE-FACTURACION.md.
       INVOICING_URL: ${COMMERCE_INVOICING_URL:-}
       INVOICING_CLIENT_ID: ${COMMERCE_INVOICING_CLIENT_ID:-}
