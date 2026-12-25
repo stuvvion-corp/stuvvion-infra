@@ -3,7 +3,7 @@
 # Two modes, chosen ONLY in .env with COMPOSE_PROFILES:
 #   COMPOSE_PROFILES=single-node  → one server: PostgreSQL 17 and Uptime Kuma run here too (DB_HOST=postgres).
 #   COMPOSE_PROFILES=             → two servers: PostgreSQL lives on the DB node (DB_HOST=<db private IP>).
-# Memory limits (apps): 2976 MB (incl. graph-api 512 MB and stuvgraph-app 64 MB); with single-node add 1600 MB (PostgreSQL + Kuma) → 4512 MB + ~400 MB OS on 8 GB.
+# Memory limits with every profile on: 6656 MB (apps 5056 MB, of which cx-api + cx-web 832 MB; PostgreSQL + Kuma 1600 MB) on 8 GB. No room for a voice node or ClamAV.
 name: stuvvion-app
 
 x-hardening: &hardening
@@ -322,6 +322,77 @@ services:
       timeout: 5s
       retries: 3
     deploy: { resources: { limits: { cpus: "0.20", memory: 96M } } }
+
+  # STUV Enterprise CX (repos stuv-enterprise-cx y stuv-enterprise-cx-app). Web, API, páginas públicas y chat web en cx.<dominio>. Ver STUVCX-DESPLIEGUE.md.
+  # Sin telefonía propia: el nodo de voz necesita otro servidor. Sin CX_INGESTION_CLAMAV: los archivos se marcan «sin analizar».
+  cx-api:
+    <<: *hardening
+    profiles: [stuvcx]   # opcional: deploy.sh lo añade a COMPOSE_PROFILES tras el primer despliegue sano
+    image: ${ECR_REGISTRY:?}/stuvvion/stuv-enterprise-cx:${CX_TAG:-unset}
+    stop_grace_period: 40s   # Spring espera hasta 30 s a que terminen las peticiones en curso
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      # 60 % y no 70 %: leer Excel y atender SFTP usa memoria fuera de la de Java.
+      JAVA_OPTS: "-XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError -XX:+UseSerialGC -Xss512k"
+      DB_HOST: ${DB_HOST:-}
+      DB_PORT: "5432"
+      DB_NAME: stuvcx
+      DB_USER: stuvcx_app
+      DB_PASSWORD: ${CX_DB_APP_PASSWORD:-}
+      DB_MIGRATOR_USER: stuvcx_migrator
+      DB_MIGRATOR_PASSWORD: ${CX_DB_MIGRATOR_PASSWORD:-}
+      # PostgreSQL (max_connections=100) lo comparten todas las aplicaciones.
+      DB_POOL_MAX: ${CX_DB_POOL_MAX:-10}
+      MANAGEMENT_API_URL: ${MANAGEMENT_API_URL:-}
+      MANAGEMENT_JWKS_URI: ${MANAGEMENT_JWKS_URI:-}
+      TENANT_JWT_ISSUER: ${TENANT_JWT_ISSUER:-stuvvion-management-tenant}
+      METRICS_PASSWORD: ${METRICS_PASSWORD:?}
+      API_DOCS_ENABLED: "false"
+      # La web va en el mismo origen: aquí solo irían otros (las apps instaladas no lo necesitan).
+      CORS_ALLOWED_ORIGINS: ${CX_CORS_ALLOWED_ORIGINS:-}
+      # Organizaciones de Management que pueden crear su espacio, separadas por comas. Vacío = ninguna.
+      CX_ALLOWED_ORGANIZATIONS: ${CX_ALLOWED_ORGANIZATIONS:-}
+      # Nginx la escribe siempre: de ella dependen los topes por visitante de las páginas públicas.
+      CX_CLIENT_IP_HEADER: X-Real-IP
+      # Invitaciones: el mismo SMTP y remitente que Management.
+      CX_MAIL_HOST: ${SMTP_HOST:-smtp.resend.com}
+      CX_MAIL_PORT: ${SMTP_PORT:-587}
+      CX_MAIL_USERNAME: ${SMTP_USERNAME:-resend}
+      CX_MAIL_PASSWORD: ${SMTP_PASSWORD:-}
+      CX_MAIL_FROM: ${ADMIN_MAIL_FROM:-}
+      CX_APP_URL: ${CX_PUBLIC_URL:-}
+      # Cifra las claves de los canales, los buzones y los carriers.
+      CX_TELEPHONY_KEY: ${CX_ENCRYPTION_KEY:-}
+      CX_ATTACHMENTS_DIR: /data/attachments
+      CX_INGESTION_SFTP_HOST_KEY: /data/keys/sftp-host-key
+      CX_INGESTION_SFTP_PORT: ${CX_SFTP_PORT:-0}
+      CX_INGESTION_SFTP_ADDRESS: ${CX_SFTP_ADDRESS:-}
+    volumes: ["/opt/stuvvion/data/cx:/data"]   # del usuario 10001 (cx-db.sh la crea)
+    ports: ["${CX_SFTP_BIND:-127.0.0.1}:2222:2222"]   # SFTP de los bancos: apagado y solo local salvo que se configure
+    depends_on:
+      postgres: { condition: service_healthy, required: false }   # only when COMPOSE_PROFILES=single-node
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://127.0.0.1:8080/actuator/health/readiness || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+    deploy: { resources: { limits: { cpus: "0.75", memory: 768M }, reservations: { memory: 384M } } }
+
+  cx-web:
+    <<: *hardening
+    profiles: [stuvcx]
+    image: ${ECR_REGISTRY:?}/stuvvion/stuv-enterprise-cx-web:${CX_WEB_TAG:-unset}
+    environment:
+      CX_ENVIRONMENT: PROD
+      CX_AUTH_BASE_URL: ${CX_AUTH_BASE_URL:-}
+      CX_API_BASE_URL: ${CX_PUBLIC_URL:-}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    deploy: { resources: { limits: { cpus: "0.20", memory: 64M } } }
 
   # StuvGraph 2 (stuvgraph-api, Spring Boot WebFlux + Bedrock).
   # Nginx lo publica en https://cms.<dominio>/v2/ . Bedrock usa el rol IAM de la instancia (sin claves).

@@ -1,0 +1,22 @@
+# Se suma a servidor-app/docker-compose.yml solo en el ensayo: sustituye lo que CX no necesita por simulaciones.
+# Management lo imita el recorrido del MVP (./gradlew mvpFlow), que corre en este equipo.
+x-simulado: &simulado
+  image: nginx:1.27-alpine
+  environment: !reset {}
+  depends_on: !reset {}
+  volumes: ["../ensayo/cx/simulado/default.conf:/etc/nginx/conf.d/default.conf:ro"]
+  extra_hosts: ["host.docker.internal:host-gateway"]
+  healthcheck: { test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"], interval: 2s, timeout: 2s, retries: 10, start_period: 0s }
+services:
+  management-api: *simulado
+  commerce-api: *simulado
+  manager-web: *simulado
+  nginx:
+    ports: !override ["127.0.0.1:443:443"]
+    volumes: !override ["./config/nginx.conf:/etc/nginx/nginx.conf:ro", "./certs:/etc/letsencrypt:ro"]
+  postgres:
+    volumes: !override ["cx-ensayo-pg:/var/lib/postgresql/data", "./init:/docker-entrypoint-initdb.d:ro"]
+  cx-api:
+    volumes: !override ["./data/cx:/data"]
+volumes:
+  cx-ensayo-pg:

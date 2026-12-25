@@ -38,6 +38,7 @@ Internet ──► APP (t4g.medium, 80/443 públicos)
 | `docs/MIGRACION_UN_SERVIDOR_A_DOS_NODOS.md` | Runbook para pasar de un servidor a dos nodos. | — |
 | `docs/documentation-deploy.md` · `docs/errors-implementation.md` | Estado del despliegue y registro de errores históricos (causa, solución, prevención). | — |
 | `ops/estado.sh` | Estado real desde el Mac, solo lectura: instancia, DNS, OIDC, ECR y GitHub. | — |
+| `ensayo/cx/` | Ensayo local del despliegue de STUV Enterprise CX, con respaldo y restauración. | `README.md` |
 | `servidor-db/` | Nodo DB: PostgreSQL 17 (3 bases) y Uptime Kuma. | `README-servidor-db.md` |
 | `ci-cd/` | Workflows de GitHub Actions (imagen → ECR → SSM; front → S3 → SSM). | `README-ci-cd.md` |
 

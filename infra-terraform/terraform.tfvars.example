@@ -17,6 +17,8 @@ github_repositories = {
   "your-org/einvoicing"     = "<repo ID>"
   "your-org/stuverp"        = "<repo ID>"
   "your-org/stuverp-app"    = "<repo ID>"
+  "your-org/stuv-enterprise-cx"     = "<repo ID>"
+  "your-org/stuv-enterprise-cx-app" = "<repo ID>"
   "your-org/manager"        = "<repo ID>"
 }
 
