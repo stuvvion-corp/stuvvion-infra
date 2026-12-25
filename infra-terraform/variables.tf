@@ -47,7 +47,7 @@ variable "app_repositories" {
   # stuvgraph-app = StuvGraph Studio, panel web KMP de StuvGraph 2 (repo stuvvion-corp/stuvgraph-app), en cms.<dominio>/studio/.
   # manager-api aún no tiene servicio en compose: pendiente.
   # stuvvion-infra no genera imagen, por eso no aparece aquí.
-  default     = ["management-api", "stuvcommerce-api", "stuvgraph-cms", "stuvgraph-api", "einvoicing-api", "einvoicing-web", "stuvpayments-api", "stuverp-api", "stuverp-web", "manager-web", "stuvgraph-app"]
+  default     = ["management-api", "stuvcommerce-api", "stuvgraph-cms", "stuvgraph-api", "einvoicing-api", "einvoicing-web", "stuvpayments-api", "stuverp-api", "stuverp-web", "stuv-enterprise-cx", "stuv-enterprise-cx-web", "manager-web", "stuvgraph-app"]
   description = "ECR repositories (one per deployable image). Must match compose image names and workflow IMAGE values."
 }
 
@@ -178,4 +178,15 @@ variable "enable_media_cdn" {
   type        = bool
   default     = false
   description = "Crea la distribución CloudFront de las imágenes públicas de StuvGraph. Tiene coste por tráfico. Después: MEDIA_CDN_URL en el .env del servidor."
+}
+
+# ---- STUV Enterprise CX -------------------------------------------------------
+variable "cx_sftp_cidrs" {
+  type        = map(string)
+  default     = {}
+  description = "Bancos que entregan archivos por SFTP a CX (puerto 2222): nombre = CIDR fijo del banco. Vacío = puerto cerrado."
+  validation {
+    condition     = alltrue([for c in values(var.cx_sftp_cidrs) : can(cidrhost(c, 0)) && !endswith(c, "/0")])
+    error_message = "Cada valor debe ser un CIDR IPv4 del banco, como 203.0.113.10/32; nunca todo Internet."
+  }
 }

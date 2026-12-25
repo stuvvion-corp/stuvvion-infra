@@ -6,8 +6,8 @@
 #   ops/release.sh <servicio> <version> --sin-pruebas      igual, sin ejecutar las pruebas
 #   ops/release.sh <servicio> <version> --solo-desplegar   la imagen ya está en ECR (también sirve para revertir)
 #
-# Servicios: management-api commerce-api einvoicing-api stuvpayments-api stuverp-api manager-web einvoicing-web stuverp-web
-# Requisitos: git, docker en marcha, aws con sesión iniciada y JDK 25 (backends); las webs usan JDK 17 (manager) o 21 (einvoicing) y Node 22.
+# Servicios: management-api commerce-api einvoicing-api stuvpayments-api stuverp-api cx-api manager-web einvoicing-web stuverp-web cx-web
+# Requisitos: git, docker en marcha, aws con sesión iniciada y JDK 25 (backends); las webs usan JDK 17 (manager) o 21 (einvoicing, cx) y Node 22.
 # Variables: REPOS_DIR (carpeta con los repos; por defecto, la que contiene stuvvion-infra), AWS_REGION, APP_INSTANCE_ID.
 set -euo pipefail
 
@@ -37,6 +37,8 @@ case "$SVC" in
   stuvpayments-api) REPO=stuvpayments-api; IMAGE=stuvpayments-api; KIND=api;;
   stuverp-api)    REPO=stuverp;        IMAGE=stuverp-api;      KIND=api;;
   stuverp-web)    REPO=stuverp-app;    IMAGE=stuverp-web;      KIND=web;;
+  cx-api)         REPO=stuv-enterprise-cx; IMAGE=stuv-enterprise-cx; KIND=api;;
+  cx-web)         REPO=stuv-enterprise-cx-app; IMAGE=stuv-enterprise-cx-web; KIND=wasm;;
   manager-web)    REPO=manager;        IMAGE=manager-web;      KIND=web;;
   einvoicing-web) REPO=einvoicing-app; IMAGE=einvoicing-web;   KIND=web;;
   *) die "servicio no soportado: $SVC";;
@@ -71,6 +73,9 @@ if [ "$BUILD" = 1 ]; then
       # El ERP no tiene la tarea integrationTest: sus pruebas con PostgreSQL van en `test`.
       if [ "$REPO" = stuverp ]; then ./gradlew clean test; else ./gradlew clean test integrationTest; fi
     else echo "pruebas omitidas (--sin-pruebas)"; fi
+  elif [ "$KIND" = wasm ]; then
+    if [ "$TESTS" = 1 ]; then ./gradlew :sharedLogic:jvmTest :sharedUI:jvmTest; else echo "pruebas omitidas (--sin-pruebas)"; fi
+    ./gradlew clean :webApp:wasmJsBrowserDistribution
   else
     if [ "$TESTS" = 1 ]; then ./gradlew :sharedLogic:allTests; else echo "pruebas omitidas (--sin-pruebas)"; fi
     ./gradlew :sharedLogic:jsBrowserDevelopmentLibraryDistribution

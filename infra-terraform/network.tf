@@ -73,6 +73,17 @@ resource "aws_vpc_security_group_ingress_rule" "app_https" {
   description       = "HTTPS public"
 }
 
+# SFTP de CX: solo desde las direcciones de cada banco. Sin bancos no crea nada.
+resource "aws_vpc_security_group_ingress_rule" "app_cx_sftp" {
+  for_each          = var.cx_sftp_cidrs
+  security_group_id = aws_security_group.app.id
+  ip_protocol       = "tcp"
+  from_port         = 2222
+  to_port           = 2222
+  cidr_ipv4         = each.value
+  description       = "CX SFTP: ${each.key}"
+}
+
 resource "aws_vpc_security_group_egress_rule" "app_all" {
   security_group_id = aws_security_group.app.id
   ip_protocol       = "-1"
