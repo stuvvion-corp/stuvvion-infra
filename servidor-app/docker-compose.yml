@@ -68,6 +68,8 @@ services:
       # Where "Open" sends a customer for each app (the app redeems ?code= with its service account). Empty = app not launchable.
       TENANT_LAUNCH_STUVGRAPH_URL: ${TENANT_LAUNCH_STUVGRAPH_URL:-}
       TENANT_LAUNCH_STUVCOMMERCE_URL: ${TENANT_LAUNCH_STUVCOMMERCE_URL:-}
+      TENANT_LAUNCH_STUVFACT_URL: ${TENANT_LAUNCH_STUVFACT_URL:-}
+      TENANT_LAUNCH_STUVERP_URL: ${TENANT_LAUNCH_STUVERP_URL:-}
       # Shared customer sign-in across the apps (HttpOnly cookie). Parent domain the apps share, e.g. .stuvvion.com.
       # The apps allowed to use it are the origins in CORS_ALLOWED_ORIGINS (add the Studio and Manager origins).
       TENANT_SSO_COOKIE_DOMAIN: ${TENANT_SSO_COOKIE_DOMAIN:-}
