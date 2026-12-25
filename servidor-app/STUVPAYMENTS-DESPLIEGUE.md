@@ -57,6 +57,8 @@ Los correos usan `RESEND_API_KEY` y `ADMIN_MAIL_FROM`, los mismos de Management.
 
 Y agrega `stuvpayments` a `BACKUP_DATABASES`: sin eso, la base no se respalda.
 
+Para recibir por correo los errores internos del servicio, pon tu dirección en `STUVPAY_OPERATIONS_EMAIL`.
+
 ## 4. Servidor: base de datos
 Usa las dos contraseñas del paso 3.
 ```bash
