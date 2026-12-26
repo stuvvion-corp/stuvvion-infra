@@ -6,7 +6,7 @@
 #   ensayo/cx/ensayar.sh <carpeta de stuv-enterprise-cx> <imagen de la API> <imagen de la web> [--conservar]
 #
 # Imágenes:  docker build -t cx-api:ensayo ../stuv-enterprise-cx
-#            (cd ../stuv-enterprise-cx-app && ./gradlew :webApp:wasmJsBrowserDistribution && docker build -t cx-web:ensayo .)
+#            (cd ../stuv-enterprise-cx-app/webApp && npm ci && npm run screens && npm run build && cd .. && docker build -t cx-web:ensayo .)
 # Requisitos: docker con compose, java, openssl, curl, sudo. GRADLE_ARGS añade opciones a gradlew (por ejemplo -PjavaVersion=21).
 set -euo pipefail
 [ $# -ge 3 ] || { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
@@ -71,7 +71,7 @@ docker compose up -d --wait cx-api cx-web nginx
 docker compose exec -T nginx nginx -t 2>&1 | tail -1
 
 URL=https://cx.localhost
-code() { curl -sk --resolve cx.localhost:443:127.0.0.1 -o /dev/null -w '%{http_code}' "$@"; }
+code() { curl -sk --resolve cx.localhost:443:127.0.0.1 -o /dev/null -w '%{http_code}' "$@" || true; }
 expect() { local want="$1" name="$2"; shift 2; local got; got="$(code "$@")"; [ "$got" = "$want" ] || { echo "$name: se esperaba $want y respondió $got" >&2; exit 1; }; ok "$name ($got)"; }
 routes() {
   expect 200 "web" "$URL/"
@@ -80,6 +80,10 @@ routes() {
   expect 401 "API sin sesión" "$URL/api/v1/customers"
   expect 404 "página pública inexistente" "$URL/p/no-existe"
   expect 401 "entrega de archivos sin clave" -X POST --data x "$URL/intake/v1/files?name=x.csv"
+  expect 404 "enlace de un envío inexistente" "$URL/m/$ORG1"
+  expect 400 "entrada con la cuenta de la empresa" -X POST -H 'Content-Type: application/json' --data '{}' "$URL/public/sso/start"
+  # El saludo de WebSocket va por HTTP/1.1 y deja la conexión abierta: a los 3 s se corta.
+  expect 101 "conexión en vivo" --http1.1 -m 3 -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: ZW5zYXlvZW5zYXlvZW5zYQ==' "$URL/api/v1/realtime"
   expect 404 "métricas cerradas" "$URL/actuator/prometheus"
   expect 404 "nodo de voz cerrado" "$URL/internal/telephony/directory"
   head -c 27262977 /dev/zero > "$WORK/grande"
@@ -90,6 +94,7 @@ routes
 flow() { (cd "$CX" && ./gradlew ${GRADLE_ARGS:-} -q --console=plain mvpFlow "-Purl=$URL" "-Porganization=$1"); }
 step "Recorrido del MVP por el proxy"
 flow "$ORG1"
+docker stats --no-stream --format "  {{.Name}}: {{.MemUsage}}" | grep cx-
 
 step "Respaldo"
 docker compose exec -T cx-api sh -c 'echo adjunto > /data/attachments/prueba.txt'

@@ -7,7 +7,7 @@
 #   ops/release.sh <servicio> <version> --solo-desplegar   la imagen ya está en ECR (también sirve para revertir)
 #
 # Servicios: management-api commerce-api einvoicing-api stuvpayments-api stuverp-api cx-api manager-web einvoicing-web stuverp-web cx-web stuvpayments-web
-# Requisitos: git, docker en marcha, aws con sesión iniciada y JDK 25 (backends); las webs usan JDK 17 (manager) o 21 (einvoicing, cx) y Node 22.
+# Requisitos: git, docker en marcha, aws con sesión iniciada y JDK 25 (backends); las webs usan JDK 17 (manager) o 21 (einvoicing, cx) y Node 22 (cx: Node 24).
 # Variables: REPOS_DIR (carpeta con los repos; por defecto, la que contiene stuvvion-infra), AWS_REGION, APP_INSTANCE_ID.
 set -euo pipefail
 
@@ -39,7 +39,7 @@ case "$SVC" in
   stuverp-web)    REPO=stuverp-app;    IMAGE=stuverp-web;      KIND=web;;
   cx-api)         REPO=stuv-enterprise-cx; IMAGE=stuv-enterprise-cx; KIND=api;;
   stuvpayments-web) REPO=stuvpayments-app; IMAGE=stuvpayments-web; KIND=wasm;;
-  cx-web)         REPO=stuv-enterprise-cx-app; IMAGE=stuv-enterprise-cx-web; KIND=wasm;;
+  cx-web)         REPO=stuv-enterprise-cx-app; IMAGE=stuv-enterprise-cx-web; KIND=react;;
   manager-web)    REPO=manager;        IMAGE=manager-web;      KIND=web;;
   einvoicing-web) REPO=einvoicing-app; IMAGE=einvoicing-web;   KIND=web;;
   *) die "servicio no soportado: $SVC";;
@@ -79,6 +79,11 @@ if [ "$BUILD" = 1 ]; then
     # La web de Payments lleva escritas las direcciones de producción (gradle.properties de su repo).
     if [ "$REPO" = stuvpayments-app ]; then ./gradlew clean :webApp:wasmJsBrowserDistribution -Pstuvvion.env=prod
     else ./gradlew clean :webApp:wasmJsBrowserDistribution; fi
+  elif [ "$KIND" = react ]; then
+    if [ "$TESTS" = 1 ]; then ./gradlew :sharedLogic:jvmTest :sharedScreens:jvmTest; else echo "pruebas omitidas (--sin-pruebas)"; fi
+    ./gradlew :sharedScreens:jsProductionLibraryCompileSync
+    (cd webApp && rm -rf dist && npm ci && { [ "$TESTS" = 0 ] || npm test; } && npm run build)
+    [ -f webApp/dist/index.html ] || die "la web no generó webApp/dist/index.html"
   else
     if [ "$TESTS" = 1 ]; then ./gradlew :sharedLogic:allTests; else echo "pruebas omitidas (--sin-pruebas)"; fi
     ./gradlew :sharedLogic:jsBrowserDevelopmentLibraryDistribution
