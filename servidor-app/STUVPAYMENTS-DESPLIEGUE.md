@@ -119,3 +119,20 @@ monitoring_alert_email = "tu-correo"
 ```
 
 `terraform plan` debe mostrar solo el chequeo de Route 53, la alarma, el tema SNS y la suscripción. Tras `apply`, confirma el correo que envía AWS: sin eso no llega ninguna alarma. Para probarlo, detén el contenedor unos minutos. Avisa cuando el servicio deja de responder `UP` desde fuera y cuando se recupera. Su costo está en la [tarifa de Route 53](https://aws.amazon.com/route53/pricing/) (chequeo HTTPS con búsqueda de texto) más la alarma de CloudWatch.
+
+## App web (cobros.stuvvion.com)
+
+Es la misma app de escritorio y móvil, en el navegador. Va en su propio dominio y contenedor (`stuvpayments-web`), aparte de la API. Primero tienen que estar publicados la API (con CORS para la web) y los pasos anteriores.
+
+1. **DNS.** En IONOS, registro A `cobros` → IP del servidor. Sin él no se puede ampliar el certificado, y falla la emisión para todos los dominios.
+2. **Mac.** `cd infra-terraform && terraform apply` crea el repositorio `stuvpayments-web`. Si tu `terraform.tfvars` define su propia lista de repositorios, añádelo ahí. Sube los archivos a `bootstrap/servidor-app/` como en el paso 2.
+3. **Servidor.** En `config.env` (o `.env`):
+   - `STUVPAY_WEB_TAG=0.0.0`
+   - `STUVPAY_CORS_ALLOWED_ORIGINS=https://manager.stuvvion.com,https://cobros.stuvvion.com`
+   - agrega `https://cobros.stuvvion.com` a `CORS_ALLOWED_ORIGINS` (Management, para iniciar sesión).
+
+   Copia los archivos y amplía el certificado como en el paso 5. Luego `docker compose up -d management-api stuvpayments-api` para que tomen los orígenes nuevos.
+4. **Publicar.** `ops/release.sh stuvpayments-web X.Y.Z` desde el Mac, o una etiqueta `vX.Y.Z` en `stuvpayments-app` (GitHub Actions necesita el repositorio en `github_repositories` de Terraform y las variables `AWS_DEPLOY_ROLE_ARN` y `APP_INSTANCE_ID`).
+5. **Comprobar.** `curl -fsS https://cobros.stuvvion.com/healthz` responde `ok`. Entra con tu usuario y abre Inicio.
+
+La sesión dura lo que la pestaña, no hay huella y hace falta un navegador reciente (Chrome o Edge 119, Firefox 120, Safari 18.2).

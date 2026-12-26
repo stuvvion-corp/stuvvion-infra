@@ -47,7 +47,7 @@ variable "app_repositories" {
   # stuvgraph-app = StuvGraph Studio, panel web KMP de StuvGraph 2 (repo stuvvion-corp/stuvgraph-app), en cms.<dominio>/studio/.
   # manager-api aún no tiene servicio en compose: pendiente.
   # stuvvion-infra no genera imagen, por eso no aparece aquí.
-  default     = ["management-api", "stuvcommerce-api", "stuvgraph-cms", "stuvgraph-api", "einvoicing-api", "einvoicing-web", "stuvpayments-api", "stuverp-api", "stuverp-web", "stuv-enterprise-cx", "stuv-enterprise-cx-web", "manager-web", "stuvgraph-app"]
+  default     = ["management-api", "stuvcommerce-api", "stuvgraph-cms", "stuvgraph-api", "einvoicing-api", "einvoicing-web", "stuvpayments-api", "stuvpayments-web", "stuverp-api", "stuverp-web", "stuv-enterprise-cx", "stuv-enterprise-cx-web", "manager-web", "stuvgraph-app"]
   description = "ECR repositories (one per deployable image). Must match compose image names and workflow IMAGE values."
 }
 
