@@ -14,6 +14,7 @@ github_repositories = {
   "your-org/stuvgraph-cms"  = "<repo ID>"
   "your-org/stuvgraph-api"  = "<repo ID>"
   "your-org/stuvgraph-app"  = "<repo ID>"
+  "your-org/stuvpayments-app" = "<repo ID>"
   "your-org/einvoicing"     = "<repo ID>"
   "your-org/stuverp"        = "<repo ID>"
   "your-org/stuverp-app"    = "<repo ID>"

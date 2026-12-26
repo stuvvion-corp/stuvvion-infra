@@ -263,6 +263,19 @@ services:
       start_period: 90s
     deploy: { resources: { limits: { cpus: "0.60", memory: 512M }, reservations: { memory: 256M } } }
 
+  # App web de STUVVION PAYMENTS (estática), en cobros.<dominio>. Contenedor y perfil propios, aparte de su API.
+  stuvpayments-web:
+    <<: *hardening
+    profiles: [stuvpayments-web]
+    image: ${ECR_REGISTRY:?}/stuvvion/stuvpayments-web:${STUVPAY_WEB_TAG:-unset}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    deploy: { resources: { limits: { cpus: "0.10", memory: 64M } } }
+
   # Frontend de facturación (estático). Se sirve en e-invoice.<dominio>, con /api/ hacia einvoicing-api en el mismo origen.
   einvoicing-web:
     <<: *hardening
