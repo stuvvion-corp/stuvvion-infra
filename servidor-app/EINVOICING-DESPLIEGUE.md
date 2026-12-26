@@ -43,6 +43,8 @@ echo "STUVFACT_CLIENT_ID=stuvvion-stuvfact" >> .env
 Añade `EINVOICING_PROVIDER_RUC`, `EINVOICING_PROVIDER_LEGAL_NAME`, `EINVOICING_PROVIDER_ADDRESS` y `EINVOICING_PROVIDER_EMAIL` con los datos de STUVVION.
 **Respalda `EINVOICING_VAULT_MASTER_KEY` fuera del servidor**: sin ella no se abren los certificados guardados.
 
+**Añade `einvoicing` a `BACKUP_DATABASES`** en `/opt/stuvvion/.env` y corre `/opt/stuvvion/scripts/backup-db.sh`: sin eso los comprobantes no se respaldan.
+
 ## 5. Desplegar
 Sube el tag del repo `einvoicing` (`git tag vX.Y.Z && git push origin vX.Y.Z`). El CI construye, sube a ECR y llama a `deploy.sh einvoicing-api <tag>`, que además añade el perfil `einvoicing` a `COMPOSE_PROFILES` tras el primer arranque sano.
 Comprobar: `docker compose ps einvoicing-api` (healthy) y `docker compose logs --since=5m einvoicing-api | grep -iE "error|flyway|started"`.
