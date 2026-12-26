@@ -145,7 +145,7 @@ CX envía por el mismo Resend y remitente que Management (`SMTP_*` y `ADMIN_MAIL
 
 **Correo de cada empresa.** Cada cliente conecta el suyo desde la aplicación, y lo suyo deja de gastar esa cuota. Llega con una versión de CX posterior a la que se ensayó aquí. Con usuario y clave (SMTP) no hay nada que preparar en el servidor. Para el botón de Microsoft (Outlook y Microsoft 365), una sola vez:
 1. En `entra.microsoft.com` → Registros de aplicaciones → Nuevo registro. Cuentas: de cualquier organización **y** personales. Plataforma **Web**, con esta URI de redirección: `https://cx.stuvvion.com/public/mail/callback`.
-2. Permisos de API, delegados. Microsoft Graph: `Mail.Send`, `Mail.Read`, `User.Read`, `openid`, `email`, `offline_access`. Y de Outlook: `SMTP.Send` e `IMAP.AccessAsUser.All`; búscalos en Microsoft Graph y, si no aparecen, en «Office 365 Exchange Online».
+2. Permisos de API, delegados, de Microsoft Graph: `Mail.Send`, `Mail.Read`, `User.Read`, `openid`, `email`, `profile` y `offline_access`. Los de Outlook para cuentas personales los pide CX al entrar. Más detalle en `docs/correo.md` de `stuv-enterprise-cx`.
 3. Certificados y secretos → Nuevo secreto. **Apunta cuándo caduca** (24 meses como máximo): ese día dejan de enviar los correos conectados con Microsoft.
 4. Escribe el identificador de la aplicación en `CX_MICROSOFT_CLIENT_ID` y el secreto en `CX_MICROSOFT_CLIENT_SECRET` (paso 3), y aplica: `[ -f config.env ] && ./scripts/render-env.sh; docker compose up -d cx-api`.
 5. Verifica el editor de la aplicación (Personalización de marca). Sin eso, muchas empresas necesitarán que su administrador la apruebe.
