@@ -3,7 +3,7 @@
 # Two modes, chosen ONLY in .env with COMPOSE_PROFILES:
 #   COMPOSE_PROFILES=single-node  → one server: PostgreSQL 17 and Uptime Kuma run here too (DB_HOST=postgres).
 #   COMPOSE_PROFILES=             → two servers: PostgreSQL lives on the DB node (DB_HOST=<db private IP>).
-# Memory limits with every profile on: 6656 MB (apps 5056 MB, of which cx-api + cx-web 832 MB; PostgreSQL + Kuma 1600 MB) on 8 GB. No room for a voice node or ClamAV.
+# Memory limits with every profile on: 6720 MB (apps 5120 MB, of which cx-api + cx-web 832 MB; PostgreSQL + Kuma 1600 MB) on 8 GB. No room for a voice node or ClamAV.
 name: stuvvion-app
 
 x-hardening: &hardening
@@ -364,21 +364,31 @@ services:
       TENANT_JWT_ISSUER: ${TENANT_JWT_ISSUER:-stuvvion-management-tenant}
       METRICS_PASSWORD: ${METRICS_PASSWORD:?}
       API_DOCS_ENABLED: "false"
-      # La web va en el mismo origen: aquí solo irían otros (las apps instaladas no lo necesitan).
-      CORS_ALLOWED_ORIGINS: ${CX_CORS_ALLOWED_ORIGINS:-}
+      # También son las direcciones a las que se puede volver tras entrar con la cuenta de la empresa.
+      CORS_ALLOWED_ORIGINS: ${CX_CORS_ALLOWED_ORIGINS:-${CX_PUBLIC_URL:-}}
       # Organizaciones de Management que pueden crear su espacio, separadas por comas. Vacío = ninguna.
       CX_ALLOWED_ORGANIZATIONS: ${CX_ALLOWED_ORGANIZATIONS:-}
+      # La organización de STUVVION: su administración puede autorizar a las demás.
+      CX_OPERATOR_ORGANIZATION: ${CX_OPERATOR_ORGANIZATION:-}
       # Nginx la escribe siempre: de ella dependen los topes por visitante de las páginas públicas.
       CX_CLIENT_IP_HEADER: X-Real-IP
-      # Invitaciones: el mismo SMTP y remitente que Management.
+      # Invitaciones y avisos de quien no conecte su propio correo: el mismo Resend y remitente que Management.
       CX_MAIL_HOST: ${SMTP_HOST:-smtp.resend.com}
       CX_MAIL_PORT: ${SMTP_PORT:-587}
       CX_MAIL_USERNAME: ${SMTP_USERNAME:-resend}
       CX_MAIL_PASSWORD: ${SMTP_PASSWORD:-}
       CX_MAIL_FROM: ${ADMIN_MAIL_FROM:-}
       CX_APP_URL: ${CX_PUBLIC_URL:-}
-      # Cifra las claves de los canales, los buzones y los carriers.
+      # Enlaces de los envíos, avisos que se piden a los proveedores e inicio de sesión de cada empresa.
+      CX_PUBLIC_URL: ${CX_PUBLIC_URL:-}
+      # Cifra adjuntos, documentos, archivos importados, el segundo paso y las claves de canales y proveedores. Sin ella, los archivos no se recuperan.
       CX_TELEPHONY_KEY: ${CX_ENCRYPTION_KEY:-}
+      CX_PREVIOUS_KEYS: ${CX_PREVIOUS_KEYS:-}
+      # IA de Claude (de pago). Vacía = apagada; además, cada empresa la activa.
+      CX_AI_KEY: ${CX_AI_KEY:-}
+      # Aplicación de Microsoft Entra con la que cada empresa conecta su correo de Outlook o Microsoft 365. Vacías = sin ese botón; el correo por SMTP sigue disponible.
+      CX_MICROSOFT_CLIENT_ID: ${CX_MICROSOFT_CLIENT_ID:-}
+      CX_MICROSOFT_CLIENT_SECRET: ${CX_MICROSOFT_CLIENT_SECRET:-}
       CX_ATTACHMENTS_DIR: /data/attachments
       CX_INGESTION_SFTP_HOST_KEY: /data/keys/sftp-host-key
       CX_INGESTION_SFTP_PORT: ${CX_SFTP_PORT:-0}
