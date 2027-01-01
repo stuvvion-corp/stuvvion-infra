@@ -276,6 +276,19 @@ services:
       start_period: 10s
     deploy: { resources: { limits: { cpus: "0.10", memory: 64M } } }
 
+  # App web del comerciante de StuvCommerce (estática), en commerce.<dominio>. Contenedor y perfil propios, aparte de su API.
+  stuvcommerce-web:
+    <<: *hardening
+    profiles: [stuvcommerce-web]
+    image: ${ECR_REGISTRY:?}/stuvvion/stuvcommerce-web:${COMMERCE_WEB_TAG:-unset}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    deploy: { resources: { limits: { cpus: "0.10", memory: 64M } } }
+
   # Frontend de facturación (estático). Se sirve en e-invoice.<dominio>, con /api/ hacia einvoicing-api en el mismo origen.
   einvoicing-web:
     <<: *hardening
