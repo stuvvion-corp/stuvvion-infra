@@ -263,7 +263,7 @@ services:
       start_period: 90s
     deploy: { resources: { limits: { cpus: "0.60", memory: 512M }, reservations: { memory: 256M } } }
 
-  # App web de STUVVION PAYMENTS (estática), en cobros.<dominio>. Contenedor y perfil propios, aparte de su API.
+  # App web de STUVVION PAYMENTS (estática), en payments.<dominio>. Contenedor y perfil propios, aparte de su API.
   stuvpayments-web:
     <<: *hardening
     profiles: [stuvpayments-web]
@@ -276,7 +276,7 @@ services:
       start_period: 10s
     deploy: { resources: { limits: { cpus: "0.10", memory: 64M } } }
 
-  # App web del comerciante de StuvCommerce (estática), en commerce.<dominio>. Contenedor y perfil propios, aparte de su API.
+  # App web del comerciante de StuvCommerce (estática), en store.<dominio>. Contenedor y perfil propios, aparte de su API.
   stuvcommerce-web:
     <<: *hardening
     profiles: [stuvcommerce-web]

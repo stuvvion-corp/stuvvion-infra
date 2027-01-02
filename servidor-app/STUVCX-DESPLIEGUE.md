@@ -29,7 +29,7 @@ En este servidor **no caben** el nodo de voz ni ClamAV: necesitan otro. Sin ello
 ## 1. DNS
 En IONOS, registro A `cx` → IP del servidor. El certificado es uno para todos los dominios: **si uno solo no apunta al servidor, no se emite**. En el Mac, todos deben mostrar la misma IP:
 ```bash
-for d in api shop cms manager studio invoice e-invoice pay payments cobros erp cx; do echo "$d $(dig +short $d.stuvvion.com A | tail -1)"; done
+for d in api shop cms manager studio invoice e-invoice pay payments erp cx store; do echo "$d $(dig +short $d.stuvvion.com A | tail -1)"; done
 ```
 
 ## 2. Mac: repositorios de imágenes
